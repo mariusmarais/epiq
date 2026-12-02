@@ -88,6 +88,20 @@ export const useIssueMutations = ({
 		send('issue:goal:set', {issueId, goal});
 	};
 
+	// Sent and left to the broadcast, which carries each end's view. No kind
+	// is See also.
+	const addIssueLink = (issueId: string, targetId: string, kind?: string) => {
+		send('issue:link:add', {issueId, targetId, ...(kind && {kind})});
+	};
+
+	const removeIssueLink = (
+		issueId: string,
+		targetId: string,
+		kind?: string,
+	) => {
+		send('issue:link:remove', {issueId, targetId, ...(kind && {kind})});
+	};
+
 	const createGoal = (name: string, issueId?: string) => {
 		send('goal:create', issueId ? {name, issueId} : {name});
 	};
@@ -358,6 +372,8 @@ export const useIssueMutations = ({
 		addIssueTag,
 		removeIssueTag,
 		setIssueGoal,
+		addIssueLink,
+		removeIssueLink,
 		createGoal,
 		renameGoal,
 		removeGoal,

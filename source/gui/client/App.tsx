@@ -1428,6 +1428,8 @@ export const App = () => {
 		addIssueTag,
 		removeIssueTag,
 		setIssueGoal,
+		addIssueLink,
+		removeIssueLink,
 		createGoal,
 		renameGoal,
 		removeGoal,
@@ -1842,6 +1844,8 @@ export const App = () => {
 			addIssueTag,
 			removeIssueTag,
 			setIssueGoal,
+			addIssueLink,
+			removeIssueLink,
 			manageGoals: () => setManagingGoals(true),
 			addIssueAssignee,
 			removeIssueAssignee,
@@ -2527,6 +2531,7 @@ export const App = () => {
 									onAddTag={addIssueTag}
 									onRemoveTag={removeIssueTag}
 									goals={state?.goals ?? []}
+									boardId={selectedBoard?.id}
 									onSetGoal={setIssueGoal}
 									{...(selectedIssue &&
 										!selectedIssue.readonly && {
