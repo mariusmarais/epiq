@@ -25,6 +25,8 @@ export const MUTATING_MESSAGE_TYPES = new Set<string>([
 	'issue:tag:add',
 	'issue:tag:remove',
 	'issue:goal:set',
+	'issue:link:add',
+	'issue:link:remove',
 	'goal:create',
 	'goal:rename',
 	'goal:remove',

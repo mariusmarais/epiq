@@ -66,6 +66,44 @@ describe('parseGuiMessage', () => {
 		expect(parsed.message.payload).toEqual(payload);
 	});
 
+	it('keeps the links of a created issue', () => {
+		const payload = {
+			title: 'Linked',
+			parentId: issueId,
+			links: [{targetId: issueId}, {targetId: issueId, kind: 'duplicates'}],
+		};
+		const parsed = parseGuiMessage({type: 'issues:create', payload});
+
+		expect(parsed.ok).toBe(true);
+		if (!parsed.ok || parsed.message.type !== 'issues:create') {
+			throw new Error('expected an issues:create message');
+		}
+
+		expect(parsed.message.payload).toEqual(payload);
+	});
+
+	it('accepts a link added and removed, with or without a kind', () => {
+		for (const type of ['issue:link:add', 'issue:link:remove'] as const) {
+			for (const payload of [
+				{issueId, targetId: issueId},
+				{issueId, targetId: issueId, kind: 'duplicates'},
+			]) {
+				const parsed = parseGuiMessage({type, payload});
+				expect(parsed.ok).toBe(true);
+				if (!parsed.ok || parsed.message.type !== type) {
+					throw new Error(`expected an ${type} message`);
+				}
+				expect(parsed.message.payload).toEqual(payload);
+			}
+		}
+	});
+
+	it('refuses a link without a target', () => {
+		expect(
+			parseGuiMessage({type: 'issue:link:add', payload: {issueId}}).ok,
+		).toBe(false);
+	});
+
 	it('accepts a comment edit', () => {
 		const payload = {issueId, commentId: issueId, body: 'again'};
 		const parsed = parseGuiMessage({type: 'issue:comment:edit', payload});
