@@ -14,6 +14,7 @@ const handlers = (): CommandHandlers => ({
 	setIssueGoal: vi.fn(),
 	addIssueLink: vi.fn(),
 	removeIssueLink: vi.fn(),
+	addChildIssue: vi.fn(),
 	manageGoals: vi.fn(),
 	addIssueAssignee: vi.fn(),
 	removeIssueAssignee: vi.fn(),
@@ -443,14 +444,51 @@ describe('the GUI command registry', () => {
 			expect(offered?.[0]?.keywords).toEqual(['BBB2222']);
 
 			const kinds = link.nextArguments?.(linking, offered![0]!);
-			expect(kinds?.map(kind => kind.title)).toEqual(['See also']);
+			expect(kinds?.map(kind => kind.title)).toEqual([
+				'Parent',
+				'Child',
+				'See also',
+			]);
 
-			link.run(linking, offered![0]!, kinds![0]!);
+			link.run(linking, offered![0]!, kinds![2]!);
 			expect(linking.handlers.addIssueLink).toHaveBeenCalledWith(
 				'issue-1',
 				'i2',
 				undefined,
 			);
+		});
+
+		it('makes the pick a Parent of the ticket, or a Child of it', () => {
+			const linking = context({tickets});
+			const link = find('link');
+			const [related] = link.getArguments!(linking);
+			const [parent, child] = link.nextArguments!(linking, related!);
+
+			link.run(linking, related!, parent!);
+			expect(linking.handlers.addIssueLink).toHaveBeenLastCalledWith(
+				'issue-1',
+				'i2',
+				'child-of',
+			);
+
+			link.run(linking, related!, child!);
+			expect(linking.handlers.addIssueLink).toHaveBeenLastCalledWith(
+				'i2',
+				'issue-1',
+				'child-of',
+			);
+		});
+
+		it('adds a child to an open ticket, not a closed one', () => {
+			const open = context();
+			find('gui:child').run(open);
+			expect(open.handlers.addChildIssue).toHaveBeenCalledWith(open.issue);
+
+			expect(
+				find('gui:child').unavailable(
+					context({issue: issue({isClosed: true})}),
+				),
+			).toBe('This ticket is closed');
 		});
 
 		it("offers the ticket's links to remove, from whichever end made each", () => {

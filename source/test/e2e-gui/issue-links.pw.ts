@@ -34,11 +34,13 @@ test('a See also link is made from the palette, shows on both tickets, and is re
 	const secondRef = await addTicketForRef(page, second);
 	await expect(links(page).getByTestId('links-empty')).toBeVisible();
 
-	// The ticket, then the kind: here only See also.
+	// The ticket, then the kind.
 	await runCommand(page, 'Link issue');
 	await page.keyboard.type(firstRef);
 	await expect(rows(page).first()).toContainText(first);
 	await page.keyboard.press('Enter');
+	await expect(rows(page)).toHaveText(['Parent', 'Child', 'See also']);
+	await page.keyboard.type('See also');
 	await expect(rows(page)).toHaveText(['See also']);
 	await page.keyboard.press('Enter');
 	await expect(palette(page)).toBeHidden();
@@ -66,6 +68,64 @@ test('a See also link is made from the palette, shows on both tickets, and is re
 	await card(page, second).click();
 	await expect(page.locator('aside')).toContainText(second);
 	await expect(links(page).getByTestId('links-empty')).toBeVisible();
+
+	expect(pageErrors).toEqual([]);
+});
+
+test('Add child makes a child in the lane, and the cards show the breakdown', async ({
+	page,
+	appUrl,
+	pageErrors,
+}) => {
+	await page.goto(appUrl);
+	await expect(page.getByTestId('board-switcher')).toContainText('Default');
+
+	const stamp = Date.now();
+	const whole = `Whole ${stamp}`;
+	const piece = `Piece ${stamp}`;
+	const other = `Other ${stamp}`;
+	const wholeRef = await addTicketForRef(page, whole);
+
+	await links(page).getByTestId('link-add-child').click();
+	await page.getByPlaceholder('ticket name').fill(piece);
+	await page.getByPlaceholder('ticket name').press('Enter');
+	await expect(page.locator('aside')).toContainText(piece);
+
+	const parentGroup = links(page).getByTestId('link-group');
+	await expect(parentGroup).toHaveAttribute('data-link-label', 'Parent');
+	await expect(parentGroup.getByTestId('link-row')).toHaveAttribute(
+		'data-link-ref',
+		wholeRef,
+	);
+	await expect(card(page, piece).getByTestId('ticket-child-of')).toHaveText(
+		`↑${wholeRef}`,
+	);
+	await expect(card(page, whole).getByTestId('ticket-progress')).toHaveText(
+		'0/1',
+	);
+
+	// Picked from the other end: the ticket in hand becomes the pick's child.
+	await addTicketForRef(page, other);
+	await runCommand(page, 'Link issue');
+	await page.keyboard.type(wholeRef);
+	await expect(rows(page).first()).toContainText(whole);
+	await page.keyboard.press('Enter');
+	await page.keyboard.type('Parent');
+	await expect(rows(page)).toHaveText(['Parent']);
+	await page.keyboard.press('Enter');
+	await expect(palette(page)).toBeHidden();
+	await expect(card(page, whole).getByTestId('ticket-progress')).toHaveText(
+		'0/2',
+	);
+
+	await card(page, whole).click();
+	await expect(page.locator('aside')).toContainText(whole);
+	const children = links(page).getByTestId('link-group');
+	await expect(children).toHaveAttribute('data-link-label', 'Children');
+	await expect(children.getByTestId('link-row')).toHaveCount(2);
+	await expect(links(page).getByTestId('links-progress')).toHaveText(
+		'0/2 children done',
+	);
 
 	expect(pageErrors).toEqual([]);
 });

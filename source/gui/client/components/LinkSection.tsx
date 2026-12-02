@@ -3,6 +3,7 @@
 
 import {linkGroupOrder, linkLabel} from '../../../lib/model/link-kind.model.js';
 import {GUI_THEME, TEXT} from '../lib/gui-theme';
+import {Button} from './Button';
 import {GuiIssue, GuiIssueLink} from '../lib/gui-state.model';
 import {Empty} from './FormPrimitives';
 import {TicketRefLink, useTicketRefLinks} from './MarkdownContent';
@@ -88,16 +89,28 @@ const LinkRow = ({link, boardId}: {link: GuiIssueLink; boardId?: string}) => {
 export const LinkSection = ({
 	issue,
 	boardId,
+	onAddChild,
 }: {
 	issue: GuiIssue;
 	// The board on screen, whose name a link to it leaves out.
 	boardId?: string;
+	// Without it, or on an issue that cannot take one, no Add child.
+	onAddChild?: (issue: GuiIssue) => void;
 }) => {
 	const groups = groupLinks(issue.links ?? []);
+	const canAddChild = onAddChild && !issue.readonly && !issue.isClosed;
 
 	return (
 		<Section title="Links">
 			<div data-testid="links-section">
+				{issue.progress && (
+					<span
+						data-testid="links-progress"
+						style={{color: GUI_THEME.dim, fontSize: TEXT.label}}
+					>
+						{issue.progress.done}/{issue.progress.total} children done
+					</span>
+				)}
 				{groups.length === 0 ? (
 					<Empty testId="links-empty">No links</Empty>
 				) : (
@@ -125,6 +138,16 @@ export const LinkSection = ({
 							))}
 						</div>
 					))
+				)}
+				{canAddChild && (
+					<Button
+						variant="ghost"
+						testId="link-add-child"
+						style={{marginTop: 8}}
+						onClick={() => onAddChild(issue)}
+					>
+						Add child
+					</Button>
 				)}
 			</div>
 		</Section>

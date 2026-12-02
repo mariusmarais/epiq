@@ -272,6 +272,18 @@ export const buildCommandRegistry = (): GuiCommand[] => [
 		},
 	},
 	{
+		id: 'gui:child',
+		title: 'Add child issue',
+		group: 'Ticket',
+		keywords: ['child', 'split', 'subtask', 'breakdown'],
+		unavailable: context =>
+			needsWritableTicket(context) ??
+			(context.issue?.isClosed ? 'This ticket is closed' : null),
+		run: context => {
+			if (context.issue) context.handlers.addChildIssue(context.issue);
+		},
+	},
+	{
 		id: 'gui:goals',
 		title: 'Manage goals',
 		group: 'Board',

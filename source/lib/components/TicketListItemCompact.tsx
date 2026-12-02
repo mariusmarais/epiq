@@ -7,6 +7,7 @@ import {nodeRepo} from '../repository/node-repo.js';
 import {theme} from '../theme/themes.js';
 import {getStringColor, stringToHslHexColor} from '../utils/color.js';
 import {goalMark} from '../utils/goal.utils.js';
+import {progressMark} from '../utils/issue-links.js';
 import {CursorUI} from './Cursor.js';
 import {useFlashColor} from './useFlashColor.js';
 
@@ -52,7 +53,10 @@ export const TicketListItemCompactUI: React.FC<Props> = ({
 	const paddingRight = 1;
 	const goal = goalMark(ticket, 0);
 	const goalWidth = goal ? 1 + paddingRight : 0;
-	const tagsWidth = tags.length * (1 + paddingRight) + goalWidth;
+	const progress = progressMark(ticket);
+	const progressWidth = progress ? progress.length + paddingRight : 0;
+	const tagsWidth =
+		tags.length * (1 + paddingRight) + goalWidth + progressWidth;
 	const assigneesWidth = assignees.length * (2 + paddingRight);
 
 	const tagsRendered = tags.map(tag => (
@@ -117,6 +121,11 @@ export const TicketListItemCompactUI: React.FC<Props> = ({
 				{goal && (
 					<Box paddingRight={paddingRight}>
 						<Text color={goal.color}>◆</Text>
+					</Box>
+				)}
+				{progress && (
+					<Box paddingRight={paddingRight}>
+						<Text color={theme.secondary2}>{progress}</Text>
 					</Box>
 				)}
 				{tagsRendered}

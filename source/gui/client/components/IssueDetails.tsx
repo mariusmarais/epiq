@@ -297,6 +297,7 @@ export const IssueDetails = ({
 	onDeleteAttachment,
 	goals = [],
 	boardId,
+	onAddChild,
 	onSetGoal,
 	onCreateGoal,
 	onManageGoals,
@@ -390,6 +391,8 @@ export const IssueDetails = ({
 	goals?: GuiGoal[];
 	// The board on screen, which a link's board is named against.
 	boardId?: string;
+	// Opens the new-ticket form for a child of this issue, in its lane.
+	onAddChild?: (issue: GuiIssue) => void;
 	onSetGoal?: (issueId: string, goal: string | null) => void;
 	onCreateGoal?: (name: string) => void;
 	onManageGoals?: () => void;
@@ -741,7 +744,11 @@ export const IssueDetails = ({
 							/>
 						)}
 
-						<LinkSection issue={issue} boardId={boardId} />
+						<LinkSection
+							issue={issue}
+							boardId={boardId}
+							onAddChild={disabled ? undefined : onAddChild}
+						/>
 
 						<Section
 							title="Assignees"

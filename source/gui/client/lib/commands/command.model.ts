@@ -57,6 +57,8 @@ export type CommandHandlers = {
 	// No kind is See also.
 	addIssueLink: (issueId: string, targetId: string, kind?: string) => void;
 	removeIssueLink: (issueId: string, targetId: string, kind?: string) => void;
+	// Opens the new-ticket form for a child of the issue, in its lane.
+	addChildIssue: (issue: GuiIssue) => void;
 	manageGoals: () => void;
 	addIssueAssignee: (issueId: string, assigneeId: string) => void;
 	removeIssueAssignee: (issueId: string, assigneeId: string) => void;

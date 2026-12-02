@@ -52,6 +52,10 @@ export type GuiIssue = {
 	goal?: GuiGoalRef;
 	/** Its links from both ends, deleted issues left out; absent when none. */
 	links?: GuiIssueLink[];
+	/** The ref of the issue it is a child of; absent when none. */
+	childOf?: string;
+	/** How many of its live children are done; absent when it has none. */
+	progress?: {done: number; total: number};
 	/** Every board it has lived on, this one included. */
 	boardIds: string[];
 };

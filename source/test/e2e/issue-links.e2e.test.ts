@@ -98,4 +98,42 @@ describe('TUI issue links e2e', () => {
 		},
 		testTimeout,
 	);
+
+	it(
+		'makes an issue a child of another, shown as Parent, Children and progress',
+		async () => {
+			const tui = setupTui();
+
+			try {
+				await commonSteps.init(tui);
+
+				tui.input(ENTER);
+				await tui.waitFor('Todo (0)');
+
+				await run(tui, ':new issue Whole', 'new issue Whole');
+				await run(tui, ':new issue Piece', 'new issue Piece');
+				await tui.waitFor('Todo (2)', 4_000);
+
+				// Piece is the selection; make it a child of Whole.
+				tui.input(ENTER);
+				await tui.waitFor('Links:', 4_000);
+				const whole = await pickRef(tui, 'Whol', 'Whole');
+				await run(tui, `:link ${whole} parent`, `link ${whole} parent`);
+				await tui.waitFor(new RegExp(`Parent\\s+${whole}\\s+Whole`), 4_000);
+
+				// The list names Piece's parent and counts Whole's children.
+				tui.input('q');
+				await tui.waitFor(`↑${whole}`, 4_000);
+				await tui.waitFor('0/1', 4_000);
+
+				tui.input(ARROW_UP);
+				await tui.waitFor(/❯.*Whole/, 4_000);
+				tui.input(ENTER);
+				await tui.waitFor(/Children\s+[0-9A-HJKMNP-TV-Z]{7}\s+Piece/, 4_000);
+			} finally {
+				await tui.destroy();
+			}
+		},
+		testTimeout,
+	);
 });

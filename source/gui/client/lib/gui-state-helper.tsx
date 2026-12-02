@@ -52,6 +52,15 @@ export const findIssue = (
 		issueRefOrId,
 	);
 
+/** The lane an issue stands in, as the state draws it. */
+export const issueSwimlaneId = (
+	state: GuiState,
+	issueId: string,
+): string | undefined =>
+	state.boards
+		.flatMap(board => board.swimlanes)
+		.find(swimlane => swimlane.issues.some(issue => issue.id === issueId))?.id;
+
 export const findBoard = (state: GuiState, boardRefOrId: string) =>
 	findByRefOrId(state.boards, boardRefOrId);
 // The swimlane counterpart. Rename passes a changed title, delete returns null

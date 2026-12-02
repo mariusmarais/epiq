@@ -137,6 +137,22 @@ export const linkProgress = (
 	return {done: live.filter(isTicketDone).length, total: live.length};
 };
 
+/** Progress as a list row shows it: `2/3`. */
+export const progressMark = (ticket: Ticket): string | undefined => {
+	const progress = linkProgress(ticket);
+	return progress ? `${progress.done}/${progress.total}` : undefined;
+};
+
+/** Where a list row places an issue in its breakdown: `↑ABC1234 2/3`. */
+export const breakdownMark = (ticket: Ticket): string | undefined => {
+	const childOf = childOfIssue(ticket);
+	const parts = [
+		childOf && `↑${nodeRef(childOf.id)}`,
+		progressMark(ticket),
+	].filter(Boolean);
+	return parts.length > 0 ? parts.join(' ') : undefined;
+};
+
 /** The board an issue reads as on: its own, or once closed the last it stood on. */
 export const issueBoardId = (ticket: Ticket): string | undefined => {
 	if (ticket.parentNodeId === CLOSED_SWIMLANE_ID) {

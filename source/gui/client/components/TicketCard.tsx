@@ -338,6 +338,8 @@ const DenseBody = ({
 					</span>
 				)}
 
+				<BreakdownMarks ticket={ticket} />
+
 				{/* A fixed-width slot, so the diff lines up down the lane. */}
 				<span
 					style={{
@@ -405,6 +407,30 @@ const DenseBody = ({
 		</>
 	);
 };
+
+// Where the ticket stands in a breakdown: its Parent's ref, its Children's progress.
+const BreakdownMarks = ({ticket}: {ticket: GuiIssue}) => (
+	<>
+		{ticket.childOf && (
+			<span
+				data-testid="ticket-child-of"
+				title={`Child of ${ticket.childOf}`}
+				style={{flexShrink: 0, color: GUI_THEME.dim, lineHeight: 1}}
+			>
+				↑{ticket.childOf}
+			</span>
+		)}
+		{ticket.progress && (
+			<span
+				data-testid="ticket-progress"
+				title="Children done"
+				style={{flexShrink: 0, color: GUI_THEME.dim, lineHeight: 1}}
+			>
+				{ticket.progress.done}/{ticket.progress.total}
+			</span>
+		)}
+	</>
+);
 
 export const TicketCard = ({
 	ticket,
@@ -709,6 +735,7 @@ export const TicketCard = ({
 							>
 								{goalLabel}
 								{ticket.ref && <CopyRef refValue={ticket.ref} />}
+								<BreakdownMarks ticket={ticket} />
 								<AssigneeName
 									assignees={ticket.assignees}
 									isolatedAssigneeId={isolatedAssigneeId}

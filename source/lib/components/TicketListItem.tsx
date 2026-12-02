@@ -11,6 +11,7 @@ import {hasAuthoredEvents} from '../utils/contributor.utils.js';
 import {nodeRef, NODE_REF_LENGTH} from '../utils/node-ref.js';
 import {getTicketAssignees, getTicketTags} from '../utils/ticket.utils.js';
 import {goalMark} from '../utils/goal.utils.js';
+import {breakdownMark} from '../utils/issue-links.js';
 import {AssigneeUI} from './Assignee.js';
 import {TagUI} from './Tag.js';
 import {useFlashColor} from './useFlashColor.js';
@@ -103,6 +104,8 @@ export const TicketListItemUI: React.FC<{
 	// thing the ticket is part of.
 	const goal = goalMark(ticket, Math.max(1, Math.floor(contentWidth / 2)));
 	const goalWidth = goal ? goal.text.length + 1 : 0;
+	const breakdown = breakdownMark(ticket);
+	const breakdownWidth = breakdown ? breakdown.length + 1 : 0;
 
 	const {shown, hidden} = fitBadges(
 		[
@@ -120,7 +123,7 @@ export const TicketListItemUI: React.FC<{
 					(hasAuthoredEvents(assignee.id) ? 0 : 1),
 			})),
 		],
-		contentWidth - commentsWidth - goalWidth,
+		contentWidth - commentsWidth - goalWidth - breakdownWidth,
 	);
 
 	return (
@@ -160,6 +163,11 @@ export const TicketListItemUI: React.FC<{
 					{goal && (
 						<Box paddingRight={1}>
 							<Text color={goal.color}>{goal.text}</Text>
+						</Box>
+					)}
+					{breakdown && (
+						<Box paddingRight={1}>
+							<Text color={theme.secondary2}>{breakdown}</Text>
 						</Box>
 					)}
 					{shown.map(badge => (

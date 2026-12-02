@@ -22,9 +22,11 @@ const wordOf = (label: string): string =>
 export const linkChoiceWords = (): Array<LinkKindChoice & {word: string}> =>
 	linkKindChoices().map(choice => ({...choice, word: wordOf(choice.label)}));
 
-/** The word `:unlink REF` takes for one of an issue's links. */
+/** The word `:unlink REF` takes for one of an issue's links: `:link`'s, when it offers one. */
 export const linkViewWord = (view: IssueLinkView): string =>
-	wordOf(linkLabel(view.kind, view.direction));
+	linkChoiceWords().find(
+		choice => choice.kind === view.kind && choice.direction === view.direction,
+	)?.word ?? wordOf(linkLabel(view.kind, view.direction));
 
 export const scopedTicket = (): Ticket | undefined => {
 	const {breadCrumb = [], selectedNode} = getState();
