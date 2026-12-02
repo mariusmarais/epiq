@@ -81,6 +81,16 @@ const childrenOf = async (repoRoot: string, id: string) =>
 		.filter(link => link.kind === 'child-of' && link.direction === 'in')
 		.map(link => link.id);
 
+// As this machine's state holds them, unpersisted: the other ends by direction.
+const liveKin = (direction: 'out' | 'in', id: string) =>
+	(
+		unwrap(deriveGuiState())
+			.boards.flatMap(board => board.swimlanes.flatMap(lane => lane.issues))
+			.find(issue => issue.id === id)!.links ?? []
+	)
+		.filter(link => link.kind === 'child-of' && link.direction === direction)
+		.map(link => link.id);
+
 describe('a child-of link', () => {
 	it('makes one issue a child of another, read from both ends', async () => {
 		const {repoRoot, file, childOf} = await seed();
@@ -265,6 +275,22 @@ describe('a breakdown', () => {
 		expect(read).not.toHaveProperty('childOf');
 	});
 
+	it('takes a new parent after the old one was deleted', async () => {
+		const {repoRoot, file, childOf, boardId} = await seed();
+		const lane = unwrap(
+			await createSwimlane({repoRoot, boardId, title: 'Gone'}),
+		);
+		const gone = await file('Gone', lane.id);
+		const next = await file('Next');
+		const child = await file('Child');
+		unwrap(await childOf(child, gone));
+		unwrap(await deleteSwimlane({repoRoot, swimlaneId: lane.id}));
+
+		unwrap(await childOf(child, next));
+
+		expect(await parentsOf(repoRoot, child)).toEqual([next]);
+	});
+
 	it('keeps a closed parent, as done, and closes none of its children', async () => {
 		const {repoRoot, file, childOf} = await seed();
 		const parent = await file('Parent');
@@ -355,7 +381,7 @@ describe('replaying child-of links', () => {
 		} as unknown as AppEvent);
 
 	it('settles concurrent re-parents on the later', async () => {
-		const {repoRoot, file, actor} = await seed();
+		const {file, actor} = await seed();
 		const first = await file('First');
 		const second = await file('Second');
 		const child = await file('Child');
@@ -372,12 +398,12 @@ describe('replaying child-of links', () => {
 			}),
 		]);
 
-		expect(await parentsOf(repoRoot, child)).toEqual([first]);
-		expect(await childrenOf(repoRoot, second)).toEqual([]);
+		expect(liveKin('out', child)).toEqual([first]);
+		expect(liveKin('in', second)).toEqual([]);
 	});
 
 	it('skips the later of two links that together close a loop', async () => {
-		const {repoRoot, file, actor} = await seed();
+		const {file, actor} = await seed();
 		const one = await file('One');
 		const two = await file('Two');
 
@@ -394,12 +420,12 @@ describe('replaying child-of links', () => {
 
 		expect(isFail(kept as Result)).toBe(false);
 		expect(isFail(skipped as Result)).toBe(true);
-		expect(await parentsOf(repoRoot, one)).toEqual([two]);
-		expect(await parentsOf(repoRoot, two)).toEqual([]);
+		expect(liveKin('out', one)).toEqual([two]);
+		expect(liveKin('out', two)).toEqual([]);
 	});
 
 	it('keeps a re-parent that raced a detach from the old parent', async () => {
-		const {repoRoot, file, actor, childOf} = await seed();
+		const {file, actor, childOf} = await seed();
 		const first = await file('First');
 		const second = await file('Second');
 		const child = await file('Child');
@@ -422,6 +448,6 @@ describe('replaying child-of links', () => {
 			}),
 		]);
 
-		expect(await parentsOf(repoRoot, child)).toEqual([second]);
+		expect(liveKin('out', child)).toEqual([second]);
 	});
 });

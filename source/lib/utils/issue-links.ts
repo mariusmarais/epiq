@@ -266,9 +266,12 @@ export const linkAddChanges = (request: LinkRequest): Result<LinkChange[]> => {
 		);
 	}
 
-	// Removed first, so the issue replaced keeps its own history entry.
+	// Removed first, so the issue replaced keeps its own history entry. One
+	// deleted since takes no event: replay drops it with the add.
 	const replaced = linkKindOf(kind)?.exclusive
-		? linksFrom(liveTicket(issueId)!).filter(held => held.kind === kind)
+		? linksFrom(liveTicket(issueId)!).filter(
+				held => held.kind === kind && liveTicket(held.target),
+		  )
 		: [];
 
 	return succeeded('Link', [
