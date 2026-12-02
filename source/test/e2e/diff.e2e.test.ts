@@ -87,6 +87,7 @@ describe('TUI diff e2e', () => {
 				for (const row of [
 					/❯\s+Assignees/,
 					/❯\s+Tags/,
+					/❯\s+Links/,
 					/❯\s+History/,
 					/❯\s+Diff/,
 				]) {
@@ -176,6 +177,7 @@ describe('TUI diff e2e', () => {
 				for (const row of [
 					/❯\s+Assignees/,
 					/❯\s+Tags/,
+					/❯\s+Links/,
 					/❯\s+History/,
 					/❯\s+Diff/,
 				]) {
@@ -262,6 +264,7 @@ describe('TUI diff e2e', () => {
 				for (const row of [
 					/❯\s+Assignees/,
 					/❯\s+Tags/,
+					/❯\s+Links/,
 					/❯\s+History/,
 					/❯\s+Diff/,
 				]) {
@@ -384,6 +387,7 @@ describe('TUI diff e2e', () => {
 				for (const row of [
 					/❯\s+Assignees/,
 					/❯\s+Tags/,
+					/❯\s+Links/,
 					/❯\s+History/,
 					/❯\s+Diff/,
 				]) {
@@ -440,6 +444,7 @@ describe('TUI diff e2e', () => {
 				for (const row of [
 					/❯\s+Assignees/,
 					/❯\s+Tags/,
+					/❯\s+Links/,
 					/❯\s+History/,
 					/❯\s+Diff/,
 				]) {

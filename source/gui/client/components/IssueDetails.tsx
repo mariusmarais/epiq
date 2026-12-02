@@ -46,6 +46,7 @@ import {
 import {parseDiffCommentMeta} from '../../../lib/utils/diff-comment.js';
 import {DescriptionField} from './DescriptionField';
 import {GoalSection} from './GoalSection';
+import {LinkSection} from './LinkSection';
 import {Section} from './Section';
 import {Tabs, TabItem} from './Tabs';
 import {IssueStats} from './IssueStats';
@@ -295,6 +296,8 @@ export const IssueDetails = ({
 	onUploadAttachments,
 	onDeleteAttachment,
 	goals = [],
+	boardId,
+	onAddChild,
 	onSetGoal,
 	onCreateGoal,
 	onManageGoals,
@@ -386,6 +389,10 @@ export const IssueDetails = ({
 	// The Goal row's: the project's goals. Without onSetGoal the
 	// row is not drawn.
 	goals?: GuiGoal[];
+	// The board on screen, which a link's board is named against.
+	boardId?: string;
+	// Opens the new-ticket form for a child of this issue, in its lane.
+	onAddChild?: (issue: GuiIssue) => void;
 	onSetGoal?: (issueId: string, goal: string | null) => void;
 	onCreateGoal?: (name: string) => void;
 	onManageGoals?: () => void;
@@ -736,6 +743,12 @@ export const IssueDetails = ({
 								onManageGoals={onManageGoals}
 							/>
 						)}
+
+						<LinkSection
+							issue={issue}
+							boardId={boardId}
+							onAddChild={disabled ? undefined : onAddChild}
+						/>
 
 						<Section
 							title="Assignees"

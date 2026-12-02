@@ -38,6 +38,7 @@ import {getIssueTags, getIssueAssignees} from './issue-projection.js';
 import {boardsEverOnOf} from '../../lib/utils/ticket-boards.js';
 import {getTicketGoal} from '../../lib/utils/goal.utils.js';
 import {apiBoardGoals, apiGoals, goalFields} from './goals.js';
+import {linkFields} from './links.js';
 import {rulesOf} from './lane-rules.js';
 import {isDoneLane, isNamedDone} from '../../lib/utils/lane-rules.js';
 import {getAttachmentMaxKb} from './attachments.js';
@@ -221,6 +222,7 @@ export const deriveGuiState = (): Result<ApiState> => {
 								tags: getIssueTags(issue),
 								assignees: getIssueAssignees(issue),
 								...goalFields(issue),
+								...linkFields(issue),
 								parentNodeId: issue.parentNodeId!,
 								isClosed: issue.parentNodeId === CLOSED_SWIMLANE_ID,
 								boardIds: boardsEverOnOf(issue),

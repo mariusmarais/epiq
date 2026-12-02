@@ -25,6 +25,7 @@ export type VirtualNodeKind =
 	| 'description'
 	| 'assignees'
 	| 'tags'
+	| 'links'
 	| 'history'
 	| 'diff'
 	| 'comments'

@@ -9,7 +9,7 @@ import {getSafeState, isDeferringDerive} from '../state/state.js';
 import {nodeRepo} from '../repository/node-repo.js';
 import {getMutedStringColor} from './color.js';
 import {sanitizeInlineText} from './string.utils.js';
-import {isDoneLane} from './lane-rules.js';
+import {isTicketDone} from './lane-rules.js';
 import {boardsEverOnOf} from './ticket-boards.js';
 
 // No state, or one with no nodes yet, still answers: there are no goals.
@@ -195,12 +195,8 @@ export const boardGoals = (boardId: string): Goal[] =>
  */
 export const goalProgress = (goalId: string): {done: number; total: number} => {
 	const members = goalMembers(goalId);
-	return {done: members.filter(isGoalTicketDone).length, total: members.length};
+	return {done: members.filter(isTicketDone).length, total: members.length};
 };
-
-/** Whether a ticket counts as done for its goal: closed, or in a done lane. */
-export const isGoalTicketDone = (ticket: Ticket): boolean =>
-	isTicketClosed(ticket) || isDoneLane(ticket.parentNodeId ?? '');
 
 /** The project's goals, oldest first, those still open ahead of the closed. */
 export const goalsOpenFirst = (): Goal[] =>

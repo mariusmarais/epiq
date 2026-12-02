@@ -13,6 +13,7 @@ import {DiffListUI} from './DiffListUI.js';
 import {FieldListUI} from './FieldListUI.js';
 import {InlineEditor} from './InlineEditor.js';
 import {inlineEditorRowCount} from '../utils/inline-editor-layout.js';
+import {issueLinks} from '../utils/issue-links.js';
 
 type Props = {
 	ticket: Ticket;
@@ -183,7 +184,14 @@ export const TicketUI: React.FC<Props> = ({ticket, height}) => {
 
 	const firstMenuIndex = children.findIndex(child => isMenuNode(child.id));
 
-	const editorRows = inlineEditorRowCount(height, fieldCount, menuCount);
+	// Links take a line each, past the one row every field has.
+	const linkRows = Math.max(0, issueLinks(ticket).length - 1);
+	const editorRows = inlineEditorRowCount(
+		height,
+		fieldCount,
+		menuCount,
+		linkRows,
+	);
 
 	const menuRow = (
 		child: ReturnType<typeof getRenderedChildren>[number],

@@ -30,6 +30,7 @@ import {CopyRef} from './CopyRef';
 import {IconButton, ICON_SIZE} from './IconButton';
 import {IconClock} from './IconClock';
 import {IconComment} from './IconComment';
+import {BLOCKED_BY, BLOCKED_MARK} from '../../../lib/model/link-kind.model.js';
 
 /** How long this ticket has sat in its lane, and how that reads beside its peers. */
 export type CardDwell = {ms: number; level: DwellLevel};
@@ -268,6 +269,27 @@ const AssigneeName = ({
 	);
 };
 
+// Its unfinished blockers, named on hover. Nothing while none hold it.
+const BlockedMark = ({ticket}: {ticket: GuiIssue}) => {
+	if (!ticket.blocked) return null;
+	const blockers = (ticket.links ?? [])
+		.filter(
+			link =>
+				link.kind === BLOCKED_BY && link.direction === 'out' && !link.done,
+		)
+		.map(link => link.ref);
+
+	return (
+		<span
+			data-testid="ticket-blocked"
+			title={`Blocked by ${blockers.join(', ')}`}
+			style={{color: GUI_THEME.red, fontWeight: 600, lineHeight: 1}}
+		>
+			{BLOCKED_MARK}
+		</span>
+	);
+};
+
 // Title across the width; below, ref and diff left, tags and status right.
 const DenseBody = ({
 	ticket,
@@ -338,6 +360,8 @@ const DenseBody = ({
 					</span>
 				)}
 
+				<BreakdownMarks ticket={ticket} />
+
 				{/* A fixed-width slot, so the diff lines up down the lane. */}
 				<span
 					style={{
@@ -391,6 +415,8 @@ const DenseBody = ({
 						</span>
 					)}
 
+					<BlockedMark ticket={ticket} />
+
 					{activity === 'stalled' && (
 						<span
 							data-testid="ticket-stalled"
@@ -405,6 +431,30 @@ const DenseBody = ({
 		</>
 	);
 };
+
+// Where the ticket stands in a breakdown: its Parent's ref, its Children's progress.
+const BreakdownMarks = ({ticket}: {ticket: GuiIssue}) => (
+	<>
+		{ticket.childOf && (
+			<span
+				data-testid="ticket-child-of"
+				title={`Child of ${ticket.childOf}`}
+				style={{flexShrink: 0, color: GUI_THEME.dim, lineHeight: 1}}
+			>
+				↑{ticket.childOf}
+			</span>
+		)}
+		{ticket.progress && (
+			<span
+				data-testid="ticket-progress"
+				title="Children done"
+				style={{flexShrink: 0, color: GUI_THEME.dim, lineHeight: 1}}
+			>
+				{ticket.progress.done}/{ticket.progress.total}
+			</span>
+		)}
+	</>
+);
 
 export const TicketCard = ({
 	ticket,
@@ -650,6 +700,8 @@ export const TicketCard = ({
 									height: TITLE_LINE_HEIGHT,
 								}}
 							>
+								<BlockedMark ticket={ticket} />
+
 								{dwell && dwell.level !== 'none' && (
 									<span
 										data-testid="ticket-dwell"
@@ -709,6 +761,7 @@ export const TicketCard = ({
 							>
 								{goalLabel}
 								{ticket.ref && <CopyRef refValue={ticket.ref} />}
+								<BreakdownMarks ticket={ticket} />
 								<AssigneeName
 									assignees={ticket.assignees}
 									isolatedAssigneeId={isolatedAssigneeId}

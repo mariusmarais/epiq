@@ -90,6 +90,7 @@ describe('TUI comments', () => {
 				for (const row of [
 					/❯\s+Assignees/,
 					/❯\s+Tags/,
+					/❯\s+Links/,
 					/❯\s+History/,
 					/❯\s+Diff/,
 					/❯\s+Comments \(1\)/,

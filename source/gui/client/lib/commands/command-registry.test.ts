@@ -12,6 +12,9 @@ const handlers = (): CommandHandlers => ({
 	addIssueTag: vi.fn(),
 	removeIssueTag: vi.fn(),
 	setIssueGoal: vi.fn(),
+	addIssueLink: vi.fn(),
+	removeIssueLink: vi.fn(),
+	addChildIssue: vi.fn(),
 	manageGoals: vi.fn(),
 	addIssueAssignee: vi.fn(),
 	removeIssueAssignee: vi.fn(),
@@ -411,6 +414,156 @@ describe('the GUI command registry', () => {
 			find(CmdKeywords.TAG).run(bare);
 
 			expect(bare.handlers.addIssueTag).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('links', () => {
+		const tickets = [
+			{
+				id: 'issue-1',
+				ref: 'ABC1234',
+				title: 'A ticket',
+				boardTitle: 'Default',
+				boardRef: 'DEF1234',
+			},
+			{
+				id: 'i2',
+				ref: 'BBB2222',
+				title: 'Related',
+				boardTitle: 'Other',
+				boardRef: 'OTH5678',
+			},
+		];
+
+		it('offers every other ticket, then the kinds, and links the pick', () => {
+			const linking = context({tickets});
+			const link = find('link');
+
+			const offered = link.getArguments?.(linking);
+			expect(offered?.map(one => one.title)).toEqual(['Related']);
+			expect(offered?.[0]?.keywords).toEqual(['BBB2222']);
+
+			const kinds = link.nextArguments?.(linking, offered![0]!);
+			expect(kinds?.map(kind => kind.title)).toEqual([
+				'Blocked by',
+				'Blocks',
+				'Parent',
+				'Child',
+				'See also',
+			]);
+
+			link.run(linking, offered![0]!, kinds!.at(-1)!);
+			expect(linking.handlers.addIssueLink).toHaveBeenCalledWith({
+				issueId: 'issue-1',
+				targetId: 'i2',
+				kind: undefined,
+			});
+		});
+
+		it('makes the pick a Parent of the ticket, or a Child of it', () => {
+			const linking = context({tickets});
+			const link = find('link');
+			const [related] = link.getArguments!(linking);
+			const [, , parent, child] = link.nextArguments!(linking, related!);
+
+			link.run(linking, related!, parent!);
+			expect(linking.handlers.addIssueLink).toHaveBeenLastCalledWith({
+				issueId: 'issue-1',
+				targetId: 'i2',
+				kind: 'child-of',
+			});
+
+			link.run(linking, related!, child!);
+			expect(linking.handlers.addIssueLink).toHaveBeenLastCalledWith({
+				issueId: 'i2',
+				targetId: 'issue-1',
+				kind: 'child-of',
+			});
+		});
+
+		it('adds a child to an open ticket, not a closed one', () => {
+			const open = context();
+			find('gui:child').run(open);
+			expect(open.handlers.addChildIssue).toHaveBeenCalledWith(open.issue);
+
+			expect(
+				find('gui:child').unavailable(
+					context({issue: issue({isClosed: true})}),
+				),
+			).toBe('This ticket is closed');
+		});
+
+		it('links Blocks as the picked ticket blocked by this one', () => {
+			const linking = context({tickets});
+			const link = find('link');
+			const [picked] = link.getArguments!(linking);
+			const kinds = link.nextArguments!(linking, picked!);
+
+			link.run(linking, picked!, kinds[0]!);
+			link.run(linking, picked!, kinds[1]!);
+
+			expect(linking.handlers.addIssueLink).toHaveBeenNthCalledWith(1, {
+				issueId: 'issue-1',
+				targetId: 'i2',
+				kind: 'blocked-by',
+			});
+			expect(linking.handlers.addIssueLink).toHaveBeenNthCalledWith(2, {
+				issueId: 'i2',
+				targetId: 'issue-1',
+				kind: 'blocked-by',
+			});
+		});
+
+		it("offers the ticket's links to remove, from whichever end made each", () => {
+			const linked = context({
+				issue: issue({
+					links: [
+						{
+							id: 'i2',
+							ref: 'BBB2222',
+							title: 'Related',
+							direction: 'out',
+							done: false,
+						},
+						{
+							id: 'i3',
+							ref: 'CCC3333',
+							title: 'Original',
+							kind: 'duplicates',
+							direction: 'in',
+							done: true,
+						},
+					],
+				}),
+			});
+			const unlink = find('unlink');
+
+			const offered = unlink.getArguments?.(linked);
+			expect(offered?.map(one => one.hint)).toEqual([
+				'See also · BBB2222',
+				'← duplicates · CCC3333',
+			]);
+
+			unlink.run(linked, offered![0]!);
+			expect(linked.handlers.removeIssueLink).toHaveBeenCalledWith({
+				issueId: 'issue-1',
+				targetId: 'i2',
+				kind: undefined,
+			});
+
+			// Made by the other end, so removed as it was made.
+			unlink.run(linked, offered![1]!);
+			expect(linked.handlers.removeIssueLink).toHaveBeenCalledWith({
+				issueId: 'i3',
+				targetId: 'issue-1',
+				kind: 'duplicates',
+			});
+		});
+
+		it('says so when the ticket has no links to remove', () => {
+			expect(find('unlink').unavailable(context())).toBe(
+				'This ticket has no links',
+			);
 		});
 	});
 

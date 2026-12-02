@@ -35,6 +35,7 @@ export const MAX_ATTACHMENT_NAME_LENGTH = 200;
 // contributors either.
 export const MAX_TAGS_PER_CREATE = 20;
 export const MAX_ASSIGNEES_PER_CREATE = 20;
+export const MAX_LINKS_PER_CREATE = 20;
 
 export const tooLong = (
 	label: string,

@@ -16,7 +16,11 @@ vi.mock('../lib/utils/ticket.utils.js', () => ({
 }));
 vi.mock('../lib/state/state.js', async () => {
 	const {succeeded} = await import('../lib/model/result-types.js');
-	return {getState: () => ({}), getSafeState: () => succeeded('', {})};
+	return {
+		getState: () => ({}),
+		getSafeState: () => succeeded('', {}),
+		isDeferringDerive: () => false,
+	};
 });
 
 const {getCmdModifiers} = await import(

@@ -1,6 +1,7 @@
 // Which boards a ticket has stood on, from its own history and its lanes'.
 
 import {parentsEver} from '../board/node-history.js';
+import {CLOSED_SWIMLANE_ID} from '../board/static-ids.js';
 import {Ticket} from '../model/context.model.js';
 import {nodeRepo} from '../repository/node-repo.js';
 
@@ -23,4 +24,15 @@ export const boardsEverOnOf = (ticket: Ticket): string[] => {
 	}
 
 	return [...boards];
+};
+
+/** The board an issue reads as on: its own, or once closed the last it stood on. */
+export const issueBoardId = (ticket: Ticket): string | undefined => {
+	if (ticket.parentNodeId === CLOSED_SWIMLANE_ID) {
+		return boardsEverOnOf(ticket).at(-1);
+	}
+	const lane = ticket.parentNodeId
+		? nodeRepo.getNode(ticket.parentNodeId)
+		: undefined;
+	return lane?.parentNodeId ?? undefined;
 };

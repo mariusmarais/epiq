@@ -255,9 +255,9 @@ describe('issue attachments', () => {
 				expect(detailsFrame).toContain('Attachments (1)');
 
 				// Last row in the details tree — walk down and enter it. The rows
-				// below Description are Assignees, Tags, History, Diff, Comments,
+				// below Description are Assignees, Tags, Links, History, Diff, Comments,
 				// Attachments, so a row added between them moves this count.
-				for (let i = 0; i < 6; i++) indicatorTui.input(ARROW_DOWN);
+				for (let i = 0; i < 7; i++) indicatorTui.input(ARROW_DOWN);
 				indicatorTui.input(ENTER);
 				// Wait for the actual row, not just the static "enter to open"
 				// header — the header can paint a frame before the attachment

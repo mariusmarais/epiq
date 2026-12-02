@@ -9,6 +9,8 @@ import {theme} from '../theme/themes.js';
 import {AssigneeUI} from './Assignee.js';
 import {CursorUI} from './Cursor.js';
 import {TagUI} from './Tag.js';
+import {LinkListUI} from './LinkListUI.js';
+import {issueLinks} from '../utils/issue-links.js';
 
 type Props = {
 	parent: NavNode<'FIELD_LIST'>;
@@ -36,6 +38,22 @@ export const FieldListUI: React.FC<Props> = ({
 				? (ticket.props.tags ?? []).filter(tag => nodeRepo.getTag(tag))
 				: []
 			: [];
+
+	if (title === FieldNames.LINKS && ticket && isTicketNode(ticket)) {
+		return (
+			<Box paddingTop={1}>
+				<Box minWidth={12}>
+					<CursorUI isSelected={selected} />
+					<Text color={selected ? theme.accent : theme.secondary2}>
+						{title}:
+					</Text>
+				</Box>
+				<Box marginLeft={1} paddingRight={1}>
+					<LinkListUI ticket={ticket} links={issueLinks(ticket)} />
+				</Box>
+			</Box>
+		);
+	}
 
 	return (
 		<Box alignItems="center" paddingTop={1}>

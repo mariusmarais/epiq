@@ -32,6 +32,9 @@ import {
 } from '../utils/goal.utils.js';
 import {generatePeekOffsetHints} from './validate-date.js';
 import {laneRules, rulesLacking} from '../utils/lane-rules.js';
+import {issueLinks} from '../utils/issue-links.js';
+import {nodeRef} from '../utils/node-ref.js';
+import {linkableIssues, scopedLinks} from './link-picker.js';
 
 const EDITABLE_NODES: AnyContext[] = ['BOARD', 'TICKET', 'SWIMLANE', 'COMMENT'];
 
@@ -144,6 +147,8 @@ const TICKET_COMMANDS = [
 	CmdKeywords.UNTAG,
 	CmdKeywords.GOAL,
 	CmdKeywords.UNGOAL,
+	CmdKeywords.LINK,
+	CmdKeywords.UNLINK,
 	CmdKeywords.ASSIGN,
 	CmdKeywords.UNASSIGN,
 	CmdKeywords.CLOSE_ISSUE,
@@ -340,6 +345,10 @@ const getAvailableBaseCommands = ({
 			return Boolean(ticket && getTicketGoal(ticket));
 		}
 
+		if (command === CmdKeywords.UNLINK) {
+			return Boolean(ticket && issueLinks(ticket).length > 0);
+		}
+
 		if (command === CmdKeywords.RULE) {
 			const lane = laneInScope();
 			return Boolean(lane && !lane.readonly);
@@ -445,6 +454,16 @@ export const getCmdModifiers = (
 		],
 
 		[CmdKeywords.GOAL]: goalNamesInScope(),
+
+		// Every issue's ref, so only when this is the command being completed.
+		[CmdKeywords.LINK]:
+			keyword === CmdKeywords.LINK
+				? linkableIssues('', Infinity).map(ticket => nodeRef(ticket.id))
+				: [],
+
+		[CmdKeywords.UNLINK]: [
+			...new Set(scopedLinks().map(view => nodeRef(view.other.id))),
+		],
 
 		[CmdKeywords.RULE]: (() => {
 			const lane = laneInScope();

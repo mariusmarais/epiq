@@ -1,4 +1,8 @@
 import {CmdKeyword} from '../../../../lib/command-line/cmd-keywords.js';
+import {
+	IssueLinkRequest,
+	LinkDirection,
+} from '../../../../lib/model/link-kind.model.js';
 import {GuiContributor, GuiGoal, GuiIssue, GuiTag} from '../gui-state.model';
 
 // A TUI keyword, or `gui:`-prefixed for what only a browser can do. A test
@@ -15,6 +19,8 @@ export type CommandArgument = {
 	keywords?: string[];
 	hint?: string;
 	color?: string;
+	// A link kind and the end the picked issue is on; `otherId` once it is picked.
+	link?: {direction: LinkDirection; kind?: string; otherId?: string};
 };
 
 export type CommandGroup = 'Ticket' | 'Board' | 'View' | 'History';
@@ -54,6 +60,10 @@ export type CommandHandlers = {
 	removeIssueTag: (issueId: string, tagId: string) => void;
 	// A goal's id, or the name of one to find or make; null takes it out.
 	setIssueGoal: (issueId: string, goal: string | null) => void;
+	addIssueLink: (link: IssueLinkRequest) => void;
+	removeIssueLink: (link: IssueLinkRequest) => void;
+	// Opens the new-ticket form for a child of the issue, in its lane.
+	addChildIssue: (issue: GuiIssue) => void;
 	manageGoals: () => void;
 	addIssueAssignee: (issueId: string, assigneeId: string) => void;
 	removeIssueAssignee: (issueId: string, assigneeId: string) => void;
@@ -88,5 +98,14 @@ export type GuiCommand = {
 	// For an argument that need not exist yet, like a new tag. Null where the
 	// query is not usable.
 	freeTextArgument?: (query: string) => CommandArgument | null;
-	run: (context: CommandContext, argument?: CommandArgument) => void;
+	// A third step, over what the second picked: a link's kind after its ticket.
+	nextArguments?: (
+		context: CommandContext,
+		argument: CommandArgument,
+	) => CommandArgument[];
+	run: (
+		context: CommandContext,
+		argument?: CommandArgument,
+		next?: CommandArgument,
+	) => void;
 };

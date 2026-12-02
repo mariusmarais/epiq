@@ -1,5 +1,15 @@
 import {CmdKeywords} from '../../../../lib/command-line/cmd-keywords.js';
+import {
+	LinkDirection,
+	linkEnds,
+	linkKindChoices,
+	linkLabel,
+} from '../../../../lib/model/link-kind.model.js';
 import {CommandContext, GuiCommand} from './command.model';
+
+// Unique among a picker's options; what it means travels in `link`.
+const linkChoiceId = (direction: LinkDirection, kind?: string) =>
+	`${direction}:${kind ?? ''}`;
 
 // The reasons a command cannot run, written once: every command that needs a
 // ticket says the same thing about not having one.
@@ -197,6 +207,76 @@ export const buildCommandRegistry = (): GuiCommand[] => [
 			(context.issue?.goal ? null : 'This ticket is in no goal'),
 		run: context => {
 			if (context.issue) context.handlers.setIssueGoal(context.issue.id, null);
+		},
+	},
+	{
+		id: 'link',
+		title: 'Link issue…',
+		group: 'Ticket',
+		keywords: ['link', 'relate', 'see also', 'reference'],
+		unavailable: needsWritableTicket,
+		getArguments: context =>
+			context.tickets
+				.filter(ticket => ticket.id !== context.issue?.id)
+				.map(ticket => ({
+					id: ticket.id,
+					title: ticket.title,
+					keywords: [ticket.ref],
+					hint: `${ticket.boardTitle} · ${ticket.ref}`,
+				})),
+		nextArguments: () =>
+			linkKindChoices().map(({direction, kind, label}) => ({
+				id: linkChoiceId(direction, kind),
+				title: label,
+				link: {direction, kind},
+			})),
+		// An inverse choice is the picked ticket's link to this one.
+		run: (context, argument, next) => {
+			if (!context.issue || !argument || !next?.link) return;
+			const {direction, kind} = next.link;
+			context.handlers.addIssueLink({
+				...linkEnds(direction, context.issue.id, argument.id),
+				kind,
+			});
+		},
+	},
+	{
+		id: 'unlink',
+		title: 'Remove link…',
+		group: 'Ticket',
+		keywords: ['unlink', 'link', 'relate', 'see also'],
+		unavailable: context =>
+			needsWritableTicket(context) ??
+			(context.issue?.links?.length ? null : 'This ticket has no links'),
+		getArguments: context =>
+			(context.issue?.links ?? []).map(link => ({
+				id: `${linkChoiceId(link.direction, link.kind)}:${link.id}`,
+				title: link.title,
+				keywords: [link.ref],
+				hint: `${linkLabel(link.kind, link.direction)} · ${link.ref}`,
+				link: {direction: link.direction, kind: link.kind, otherId: link.id},
+			})),
+		// Removed as it was made: by the end that made it.
+		run: (context, argument) => {
+			const otherId = argument?.link?.otherId;
+			if (!context.issue || !argument?.link || !otherId) return;
+			const {direction, kind} = argument.link;
+			context.handlers.removeIssueLink({
+				...linkEnds(direction, context.issue.id, otherId),
+				kind,
+			});
+		},
+	},
+	{
+		id: 'gui:child',
+		title: 'Add child issue',
+		group: 'Ticket',
+		keywords: ['child', 'split', 'subtask', 'breakdown'],
+		unavailable: context =>
+			needsWritableTicket(context) ??
+			(context.issue?.isClosed ? 'This ticket is closed' : null),
+		run: context => {
+			if (context.issue) context.handlers.addChildIssue(context.issue);
 		},
 	},
 	{

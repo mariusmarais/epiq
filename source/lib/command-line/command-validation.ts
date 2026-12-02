@@ -9,7 +9,7 @@ import {editorConfig} from '../editor/editor-config.js';
 import {getEditorCandidates} from '../editor/editor.js';
 import {safeDateFromUlid} from '../event/date-utils.js';
 import {Filter, findInBreadCrumb} from '../model/app-state.model.js';
-import {AnyContext} from '../model/context.model.js';
+import {AnyContext, Ticket} from '../model/context.model.js';
 import {isFail} from '../model/result-types.js';
 import {nodeRepo} from '../repository/node-repo.js';
 import {getSettingsState, LogLevel} from '../state/settings.state.js';
@@ -68,6 +68,19 @@ import {
 } from './validate-date.js';
 import {LANE_RULES} from '../model/lane-rule.model.js';
 import {laneRules, rulesLacking} from '../utils/lane-rules.js';
+import {
+	linkArgs,
+	linkableIssues,
+	linkChoiceWords,
+	linkKindWords,
+	linksMatching,
+	linkTarget,
+	linkViewWord,
+	scopedLinks,
+	unlinkKindWords,
+} from './link-picker.js';
+import {nodeRef} from '../utils/node-ref.js';
+import {sanitizeInlineText} from '../utils/string.utils.js';
 
 const EDITABLE_NODES: AnyContext[] = ['BOARD', 'TICKET', 'SWIMLANE'];
 const guardBoardSwimlaneTicketNodes = (): ValidationResult => {
@@ -731,6 +744,62 @@ const validateYankCommand: Validator = ({modifier}) => {
 	return valid(CONFIRM_MSG + hintDefault(' and copy to clipboard'));
 };
 
+const issueChip = (ticket: Ticket): string =>
+	hintDefault(` ${nodeRef(ticket.id)} `) +
+	chalk.dim(sanitizeInlineText(ticket.title).slice(0, 30));
+
+// `:link REF|TITLE [kind]`: the issues the typed ref or title matches, then the kinds.
+const validateLink: Validator = args => {
+	const words = linkKindWords();
+	const {query, word} = linkArgs(args, words);
+	const target = linkTarget(query);
+
+	if (!target) {
+		const matches = linkableIssues(query, 5);
+		return invalid({
+			message: matches.length
+				? hintDefault('issue:') + matches.map(issueChip).join(' ·')
+				: hintAlert(query ? `No issue matches "${query}"` : 'No issue to link'),
+			completionWordList: matches.map(ticket => nodeRef(ticket.id)),
+		});
+	}
+
+	const choices = linkChoiceWords();
+	const label = (choices.find(choice => choice.word === word) ?? choices.at(-1))
+		?.label;
+	return valid(`${CONFIRM_MSG}: ${label}` + issueChip(target), words);
+};
+
+// `:unlink REF|TITLE [kind]`: the issue's links, then which kind when there are several.
+const validateUnlink: Validator = args => {
+	const {query, word} = linkArgs(args, unlinkKindWords());
+	const links = scopedLinks();
+	const matched = linksMatching(query);
+
+	if (matched.length === 0) {
+		const refs = [...new Set(links.map(view => nodeRef(view.other.id)))];
+		return invalid({
+			message: refs.length
+				? hintDefault('linked:') +
+				  links.map(view => issueChip(view.other)).join(' ·')
+				: hintAlert('No links to remove'),
+			completionWordList: refs,
+		});
+	}
+
+	const words = [...new Set(matched.map(linkViewWord))];
+	if (word && !words.includes(word)) {
+		return invalid({
+			message: hintAlert(
+				`Not linked to ${nodeRef(matched[0]!.other.id)} as "${word}"`,
+			),
+			completionWordList: words,
+		});
+	}
+
+	return valid(CONFIRM_MSG, words);
+};
+
 const validators: Record<CmdKeyword, Validator> = {
 	[CmdKeywords.EXPORT]: () => {
 		return valid(
@@ -944,6 +1013,9 @@ const validators: Record<CmdKeyword, Validator> = {
 					completionWordList: [],
 			  })
 			: valid(CONFIRM_MSG),
+
+	[CmdKeywords.LINK]: validateLink,
+	[CmdKeywords.UNLINK]: validateUnlink,
 
 	[CmdKeywords.RULE]: requireLaneRule(() => {
 		const lane = laneInScope();

@@ -4,6 +4,7 @@
 // rather than the socket and carry their own upload status.
 
 import {Dispatch, SetStateAction, useState} from 'react';
+import {IssueLinkRequest} from '../../../lib/model/link-kind.model.js';
 import {blobToBase64, compressImage} from './compress-image';
 import {getResultValue, updateIssueInGuiState} from './gui-state-helper';
 import {GuiContributor, GuiState} from './gui-state.model';
@@ -86,6 +87,16 @@ export const useIssueMutations = ({
 	// server's to work out.
 	const setIssueGoal = (issueId: string, goal: string | null) => {
 		send('issue:goal:set', {issueId, goal});
+	};
+
+	// Sent and left to the broadcast, which carries each end's view. No kind
+	// is See also.
+	const addIssueLink = ({kind, ...ends}: IssueLinkRequest) => {
+		send('issue:link:add', {...ends, ...(kind && {kind})});
+	};
+
+	const removeIssueLink = ({kind, ...ends}: IssueLinkRequest) => {
+		send('issue:link:remove', {...ends, ...(kind && {kind})});
 	};
 
 	const createGoal = (name: string, issueId?: string) => {
@@ -358,6 +369,8 @@ export const useIssueMutations = ({
 		addIssueTag,
 		removeIssueTag,
 		setIssueGoal,
+		addIssueLink,
+		removeIssueLink,
 		createGoal,
 		renameGoal,
 		removeGoal,

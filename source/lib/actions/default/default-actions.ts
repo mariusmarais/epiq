@@ -136,6 +136,12 @@ export const DefaultActions: ActionEntry[] = [
 					return succeeded('Propose command', true);
 				}
 
+				if (selectedNode?.title === FieldNames.LINKS) {
+					patchState({mode: Mode.COMMAND_LINE});
+					replaceCmdInput(`${CmdKeywords.LINK} `);
+					return succeeded('Propose command', true);
+				}
+
 				if (
 					contextNode.title === FieldNames.DESCRIPTION &&
 					selectedNode?.context === 'TEXT'

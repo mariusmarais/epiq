@@ -53,6 +53,12 @@ export const getCommandIntent = (command: string): CommandIntent => {
 		case CmdKeywords.UNGOAL:
 			return CmdIntent.UngoalTicket;
 
+		case CmdKeywords.LINK:
+			return CmdIntent.LinkTicket;
+
+		case CmdKeywords.UNLINK:
+			return CmdIntent.UnlinkTicket;
+
 		case CmdKeywords.RULE:
 			return CmdIntent.RuleLane;
 
@@ -122,6 +128,8 @@ export const CmdIntent = {
 	UntagTicket: 'ticket-untag',
 	GoalTicket: 'ticket-goal',
 	UngoalTicket: 'ticket-ungoal',
+	LinkTicket: 'ticket-link',
+	UnlinkTicket: 'ticket-unlink',
 	RuleLane: 'lane-rule',
 	UnruleLane: 'lane-unrule',
 	AssignUserToTicket: 'ticket-assign-user',

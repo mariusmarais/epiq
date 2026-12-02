@@ -10,6 +10,8 @@ import {CLOSED_SWIMLANE_ID} from '../lib/board/static-ids.js';
 import {isFail} from '../lib/model/result-types.js';
 import {nodes} from '../lib/state/node-builder.js';
 import {getState, initWorkspaceState} from '../lib/state/state.js';
+import {isTicketNode} from '../lib/model/context.model.js';
+import {isIssueBlocked} from '../lib/utils/issue-links.js';
 import {bigIntToHex, midRank} from '../lib/utils/rank.js';
 
 // Batched derivation, event logs and virtual fields must land on exactly the
@@ -131,6 +133,38 @@ const buildEvents = (issueCount: number): AppEvent[] => {
 			);
 		if (i % 6 === 0)
 			log.push(event('move.node', {id, parent: IDS.doing, rank: rank()}));
+		// Links back to earlier issues: one kept, one with a kind, one removed.
+		if (i % 4 === 1)
+			log.push(event('add.issue.link', {id, target: issueId(i - 1)}));
+		if (i % 5 === 2) {
+			const target = issueId(i - 2);
+			log.push(
+				event('add.issue.link', {id, target, kind: 'duplicates'}),
+				event('add.issue.link', {id: target, target: id}),
+				event('remove.issue.link', {id: target, target: id}),
+			);
+		}
+		// A child re-parented by a later link, and a link that would close a loop.
+		if (i % 3 === 2) {
+			const child = {id, kind: 'child-of'};
+			log.push(
+				event('add.issue.link', {...child, target: issueId(i - 1)}),
+				event('add.issue.link', {...child, target: issueId(i - 2)}),
+				event('add.issue.link', {
+					id: issueId(i - 2),
+					target: id,
+					kind: 'child-of',
+				}),
+			);
+		}
+		// A blocking cycle two writers closed at once: replay keeps both ends.
+		if (i % 6 === 3) {
+			const target = issueId(i - 1);
+			log.push(
+				event('add.issue.link', {id, target, kind: 'blocked-by'}),
+				event('add.issue.link', {id: target, target: id, kind: 'blocked-by'}),
+			);
+		}
 		// Closing relocates the node, so it carries a position like a move does.
 		if (i % 7 === 0)
 			log.push(
@@ -261,5 +295,22 @@ describe('batched replay equals per-event replay', () => {
 		expect(Object.keys(replayBatched(log).nodes).sort()).toEqual(
 			Object.keys(replayOneByOne(log).nodes).sort(),
 		);
+	});
+
+	it('agrees on which issues are blocked, a replayed cycle among them', () => {
+		const log = buildEvents(40);
+		const blocked = () =>
+			Object.values(getState().nodes)
+				.filter(node => isTicketNode(node) && isIssueBlocked(node))
+				.map(node => node.id)
+				.sort();
+
+		replayBatched(log);
+		const batched = blocked();
+		replayOneByOne(log);
+
+		expect(batched).toContain(issueId(3));
+		expect(batched).toContain(issueId(2));
+		expect(batched).toEqual(blocked());
 	});
 });

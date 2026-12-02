@@ -1,10 +1,23 @@
 import {MovePosition} from '../../../lib/board/board-events.model.js';
+import {
+	IssueLinkRequest,
+	NewIssueLinkRequest,
+} from '../../../lib/model/link-kind.model.js';
 
 export type GuiMessage =
 	| {type: 'state:get'}
 	| {type: 'project:open'; payload: {root: string}}
 	| {type: 'issues:list'}
-	| {type: 'issues:create'; payload: {title: string; parentId: string}}
+	| {
+			type: 'issues:create';
+			payload: {
+				title: string;
+				parentId: string;
+				description?: string;
+				tagNames?: string[];
+				links?: NewIssueLinkRequest[];
+			};
+	  }
 	| {type: 'board:create'; payload: {title: string}}
 	| {type: 'board:edit:title'; payload: {boardId: string; title: string}}
 	| {type: 'swimlane:create'; payload: {title: string; boardId: string}}
@@ -41,6 +54,8 @@ export type GuiMessage =
 			type: 'issue:goal:set';
 			payload: {issueId: string; goal: string | null};
 	  }
+	| {type: 'issue:link:add'; payload: IssueLinkRequest}
+	| {type: 'issue:link:remove'; payload: IssueLinkRequest}
 	| {type: 'goal:create'; payload: {name: string; issueId?: string}}
 	| {type: 'goal:rename'; payload: {goalId: string; name: string}}
 	| {type: 'goal:remove'; payload: {goalId: string}}

@@ -3,7 +3,8 @@
 // added.
 
 import {AppEvent} from '../board/board-events.model.js';
-import {isSwimlaneNode, Swimlane} from '../model/context.model.js';
+import {CLOSED_SWIMLANE_ID} from '../board/static-ids.js';
+import {isSwimlaneNode, Swimlane, Ticket} from '../model/context.model.js';
 import {isLaneRule, LANE_RULES, LaneRule} from '../model/lane-rule.model.js';
 import {failed, isFail, Result, succeeded} from '../model/result-types.js';
 import {getSafeState} from '../state/state.js';
@@ -59,3 +60,8 @@ export const isDoneLane = (laneId: string): boolean => {
 			(laneRules(lane).includes('done') || isNamedDone(lane)),
 	);
 };
+
+/** Whether a ticket counts as done: closed, or standing in a done lane. */
+export const isTicketDone = (ticket: Ticket): boolean =>
+	ticket.parentNodeId === CLOSED_SWIMLANE_ID ||
+	isDoneLane(ticket.parentNodeId ?? '');

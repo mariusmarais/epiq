@@ -11,6 +11,8 @@ import {hasAuthoredEvents} from '../utils/contributor.utils.js';
 import {nodeRef, NODE_REF_LENGTH} from '../utils/node-ref.js';
 import {getTicketAssignees, getTicketTags} from '../utils/ticket.utils.js';
 import {goalMark} from '../utils/goal.utils.js';
+import {breakdownMark, isIssueBlocked} from '../utils/issue-links.js';
+import {BLOCKED_MARK} from '../model/link-kind.model.js';
 import {AssigneeUI} from './Assignee.js';
 import {TagUI} from './Tag.js';
 import {useFlashColor} from './useFlashColor.js';
@@ -67,8 +69,9 @@ export const TicketListItemUI: React.FC<{
 	const flashColor = useFlashColor(isFlashing);
 	// own border (2) + padding (2)
 	const contentWidth = width - 4;
-	// the ref sits on the title row, so the first line stops short of it
-	const titleWidth = contentWidth - NODE_REF_LENGTH - 1;
+	const blocked = isIssueBlocked(ticket);
+	// the ref, and any blocked mark, sit on the title row
+	const titleWidth = contentWidth - NODE_REF_LENGTH - 1 - (blocked ? 2 : 0);
 
 	const [titleLine, titleOverflow] = splitAtWordBoundary(
 		sanitizeInlineText(ticket.title),
@@ -103,6 +106,8 @@ export const TicketListItemUI: React.FC<{
 	// thing the ticket is part of.
 	const goal = goalMark(ticket, Math.max(1, Math.floor(contentWidth / 2)));
 	const goalWidth = goal ? goal.text.length + 1 : 0;
+	const breakdown = breakdownMark(ticket);
+	const breakdownWidth = breakdown ? breakdown.length + 1 : 0;
 
 	const {shown, hidden} = fitBadges(
 		[
@@ -120,7 +125,7 @@ export const TicketListItemUI: React.FC<{
 					(hasAuthoredEvents(assignee.id) ? 0 : 1),
 			})),
 		],
-		contentWidth - commentsWidth - goalWidth,
+		contentWidth - commentsWidth - goalWidth - breakdownWidth,
 	);
 
 	return (
@@ -138,9 +143,12 @@ export const TicketListItemUI: React.FC<{
 			<Box paddingLeft={1} paddingRight={1} flexDirection="column">
 				<Box justifyContent="space-between">
 					<Text color={theme.primary}>{titleLine}</Text>
-					<Text color={theme.secondary2} dimColor>
-						{nodeRef(ticket.id)}
-					</Text>
+					<Box>
+						{blocked && <Text color={theme.red}>{BLOCKED_MARK} </Text>}
+						<Text color={theme.secondary2} dimColor>
+							{nodeRef(ticket.id)}
+						</Text>
+					</Box>
 				</Box>
 				{titleOverflow && <Text color={theme.primary}>{titleOverflow}</Text>}
 				{descriptionLine && (
@@ -160,6 +168,11 @@ export const TicketListItemUI: React.FC<{
 					{goal && (
 						<Box paddingRight={1}>
 							<Text color={goal.color}>{goal.text}</Text>
+						</Box>
+					)}
+					{breakdown && (
+						<Box paddingRight={1}>
+							<Text color={theme.secondary2}>{breakdown}</Text>
 						</Box>
 					)}
 					{shown.map(badge => (

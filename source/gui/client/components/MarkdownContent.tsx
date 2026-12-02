@@ -33,6 +33,8 @@ const TicketRefLinksContext = createContext<TicketRefLinks | null>(null);
 
 export const TicketRefLinksProvider = TicketRefLinksContext.Provider;
 
+export const useTicketRefLinks = () => useContext(TicketRefLinksContext);
+
 // Lets the app's own ref marker past react-markdown's sanitizer, which would
 // strip its protocol; everything else is sanitized as usual.
 const urlTransform = (url: string): string =>
@@ -43,7 +45,7 @@ const CODE_FONT =
 
 // A ticket ref in prose. Hover washes it in its colour, padded and pulled back
 // so the line doesn't move.
-const TicketRefLink = ({
+export const TicketRefLink = ({
 	refValue,
 	onOpen,
 	children,

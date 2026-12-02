@@ -11,10 +11,12 @@ import {bootLocal, ToolInput} from './api/boot.js';
 import {expandRefs, hasRefInput, shortenIds} from './short-refs.js';
 import {compactReply} from './compact-reply.js';
 import {LANE_RULES} from '../lib/model/lane-rule.model.js';
+import {MAX_LINK_KIND_LENGTH} from '../lib/model/link-kind.model.js';
 import type {MovePosition} from '../lib/board/board-events.model.js';
 import {
 	MAX_ASSIGNEE_NAME_LENGTH,
 	MAX_ASSIGNEES_PER_CREATE,
+	MAX_LINKS_PER_CREATE,
 	MAX_ATTACHMENT_NAME_LENGTH,
 	MAX_COMMENT_LENGTH,
 	MAX_DESCRIPTION_LENGTH,
@@ -63,6 +65,8 @@ import {
 	moveSwimlane,
 	removeIssueAssignee,
 	removeIssueTag,
+	addIssueLink,
+	removeIssueLink,
 	reopenIssue,
 	sync,
 	connectRepo,
@@ -179,6 +183,12 @@ const goalsByName = <T extends {goal?: {name: string}}>(
 				),
 		  );
 
+// No kind is See also; a kind is lowercase words joined by hyphens.
+const linkInput = z.object({
+	targetId: z.string().min(1),
+	kind: z.string().max(MAX_LINK_KIND_LENGTH).optional(),
+});
+
 export const createMcpServer = () => {
 	const server = new McpServer(
 		{
@@ -193,7 +203,7 @@ export const createMcpServer = () => {
 		'epiq_issue_list',
 		{
 			description:
-				'List Epiq issues: id, title, swimlane title and id, goal, tag and assignee names. Narrow with boardId, swimlaneId, tag, assignee or query (matched against title and description). brief: false adds descriptions and the rest; read one ticket with epiq_issue_get instead.',
+				'List Epiq issues: id, title, swimlane title and id, goal, tag and assignee names, childOf: the ref of the issue it is a child of, and blocked: true while a blocker is unfinished. Narrow with boardId, swimlaneId, tag, assignee or query (matched against title and description). brief: false adds descriptions and the rest; read one ticket with epiq_issue_get instead.',
 			inputSchema: z.object({
 				repoRoot: z.string().optional(),
 				includeClosed: z.boolean().optional(),
@@ -215,7 +225,7 @@ export const createMcpServer = () => {
 		'epiq_issue_get',
 		{
 			description:
-				'Get one Epiq issue by ref or id, with its comments in log order: the latest three whole, earlier ones by their first three lines (olderComments says so); allComments returns every one whole. When you know which issue you want, prefer it to listing the board.',
+				'Get one Epiq issue by ref or id, with its links and its comments in log order: the latest three whole, earlier ones by their first three lines (olderComments says so); allComments returns every one whole. When you know which issue you want, prefer it to listing the board.',
 			inputSchema: z.object({
 				idOrRef: z.string().min(1),
 				allComments: z.boolean().optional(),
@@ -390,7 +400,7 @@ export const createMcpServer = () => {
 		'epiq_issue_create',
 		{
 			description:
-				'Create an Epiq issue in a swimlane: parentId is the swimlane id (epiq_swimlane_list), never a board id. Optionally set description, tags, and assignees atomically in the same call instead of separate follow-up edits.',
+				'Create an Epiq issue in a swimlane: parentId is the swimlane id (epiq_swimlane_list), never a board id. Optionally set description, tags, assignees and links atomically in the same call instead of separate follow-up edits.',
 			inputSchema: z.object({
 				title: z.string().min(1).max(MAX_TITLE_LENGTH),
 				parentId: z.string().min(1),
@@ -404,6 +414,7 @@ export const createMcpServer = () => {
 					.array(z.string().max(MAX_ASSIGNEE_NAME_LENGTH))
 					.max(MAX_ASSIGNEES_PER_CREATE)
 					.optional(),
+				links: z.array(linkInput).max(MAX_LINKS_PER_CREATE).optional(),
 			}),
 		},
 		exclusiveTool(createIssue),
@@ -554,6 +565,34 @@ export const createMcpServer = () => {
 			}),
 		},
 		exclusiveTool(removeIssueTag),
+	);
+
+	server.registerTool(
+		'epiq_issue_link_add',
+		{
+			description:
+				'Link an Epiq issue to another, on any board: no kind is See also, shown on both issues; `blocked-by` marks the issue blocked while the target is unfinished, and is refused if it would close a cycle; `child-of` makes the issue a child of the target, replacing any earlier parent, and is refused if it would make an issue its own ancestor. Adding a link that exists changes nothing.',
+			inputSchema: z.object({
+				issueId: z.string().min(1),
+				...linkInput.shape,
+				repoRoot: z.string().optional(),
+			}),
+		},
+		exclusiveTool(addIssueLink),
+	);
+
+	server.registerTool(
+		'epiq_issue_link_remove',
+		{
+			description:
+				'Remove a link between two Epiq issues; a See also link goes whichever issue made it.',
+			inputSchema: z.object({
+				issueId: z.string().min(1),
+				...linkInput.shape,
+				repoRoot: z.string().optional(),
+			}),
+		},
+		exclusiveTool(removeIssueLink),
 	);
 
 	server.registerTool(

@@ -70,12 +70,17 @@ import {moveIssue} from './lib/gui-move-issue';
 import {moveSwimlane} from './lib/gui-move-swimlane';
 import {DropTarget} from './lib/gui-result.model';
 import {deriveBoardStats} from '../../lib/stats/board-stats.js';
+import {
+	CHILD_OF,
+	NewIssueLinkRequest,
+} from '../../lib/model/link-kind.model.js';
 import {nodeRef} from '../../lib/utils/node-ref.js';
 import {issueMatchesText} from '../../lib/utils/text-match.js';
 import {commitTicketRefs} from '../../lib/utils/commit-ref.js';
 import {
 	findBoard,
 	findIssue,
+	issueSwimlaneId,
 	getResultValue,
 	scrubCut,
 } from './lib/gui-state-helper';
@@ -325,6 +330,8 @@ export const App = () => {
 	const [createIssueModal, setCreateIssueModal] = useState<{
 		swimlaneId: string;
 		title: string;
+		// Set by Add child: the issue the new one is a child of.
+		childOf?: {id: string; ref: string};
 	} | null>(null);
 	// Lifted here: the Log is in the details pane and its scatter above the board.
 	const [hoveredLogEventId, setHoveredLogEventId] = useState<string | null>(
@@ -1428,6 +1435,8 @@ export const App = () => {
 		addIssueTag,
 		removeIssueTag,
 		setIssueGoal,
+		addIssueLink,
+		removeIssueLink,
 		createGoal,
 		renameGoal,
 		removeGoal,
@@ -1743,6 +1752,7 @@ export const App = () => {
 		parentId: string;
 		description?: string;
 		tagNames?: string[];
+		links?: NewIssueLinkRequest[];
 	}) => {
 		pendingCreateBoard.current = boardSlug;
 		send('issues:create', payload);
@@ -1753,10 +1763,26 @@ export const App = () => {
 
 		const title = createIssueModal.title.trim() || 'New ticket';
 		const parentId = createIssueModal.swimlaneId;
+		const {childOf} = createIssueModal;
 
 		setCreateIssueModal(null);
 
-		createIssueOn({title, parentId});
+		createIssueOn({
+			title,
+			parentId,
+			...(childOf && {links: [{targetId: childOf.id, kind: CHILD_OF}]}),
+		});
+	};
+
+	// A child starts in its parent's lane.
+	const addChildIssue = (issue: GuiIssue) => {
+		const swimlaneId = state && issueSwimlaneId(state, issue.id);
+		if (!swimlaneId || issue.readonly || issue.isClosed) return;
+		setCreateIssueModal({
+			swimlaneId,
+			title: '',
+			childOf: {id: issue.id, ref: issue.ref},
+		});
 	};
 
 	const {
@@ -1842,6 +1868,9 @@ export const App = () => {
 			addIssueTag,
 			removeIssueTag,
 			setIssueGoal,
+			addIssueLink,
+			removeIssueLink,
+			addChildIssue,
 			manageGoals: () => setManagingGoals(true),
 			addIssueAssignee,
 			removeIssueAssignee,
@@ -2527,6 +2556,8 @@ export const App = () => {
 									onAddTag={addIssueTag}
 									onRemoveTag={removeIssueTag}
 									goals={state?.goals ?? []}
+									boardId={selectedBoard?.id}
+									onAddChild={addChildIssue}
 									onSetGoal={setIssueGoal}
 									{...(selectedIssue &&
 										!selectedIssue.readonly && {
@@ -2625,7 +2656,11 @@ export const App = () => {
 
 						{createIssueModal && (
 							<CreateNodeModal
-								eyebrow="New ticket"
+								eyebrow={
+									createIssueModal.childOf
+										? `New child of ${createIssueModal.childOf.ref}`
+										: 'New ticket'
+								}
 								placeholder="Ticket name"
 								title={createIssueModal.title}
 								onChangeTitle={title =>

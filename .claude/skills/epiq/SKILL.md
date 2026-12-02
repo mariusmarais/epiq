@@ -16,6 +16,9 @@ description: Workflow for working an epiq issue board through the epiq MCP — t
 - **Ask before taking a ticket assigned to someone else.**
 - **Reuse existing tags.**
 - **Goals group tickets that serve one outcome, on any board.** Put a ticket in one with `epiq_issue_goal_set` (`goal`: its name, created if new, or null to take it out). A ticket has at most one goal; `epiq_goal_list` shows every goal and its progress. A ticket counts as done for its goal once closed, or in a lane named Done or marked done (`epiq_swimlane_rule_set`). A goal closes once all its tickets are closed, and reopens with any of them.
+- **Link related issues** with `epiq_issue_link_add` instead of naming them in prose; no `kind` is See also, shown on both issues.
+- **Split big work into children:** `kind: 'child-of'` makes an issue a child of the target (create one with `epiq_issue_create` `links`); the parent shows `progress`.
+- **Record dependencies** as `kind: 'blocked-by'` links from the waiting issue to its blocker; `blocked` in issue results flags unfinished blockers.
 - **Comment** on deviations, blockers, and the outcome when done.
 - **Link commits** with an `Epiq-Ref: <ref>` line in the commit body. The MCP names every ticket by its 7-character ref; use that. Several tickets go on one line, comma-separated. A subject starting with the ref also links, but puts the ref in everyone's history.
 - *If you decide to take a new approach*, add a `fork` tag, and document the fork in a comment.

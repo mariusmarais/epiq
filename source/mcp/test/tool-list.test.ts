@@ -48,6 +48,23 @@ describe('MCP tool list', () => {
 		});
 	});
 
+	it('links and unlinks issues, a kind optional, and creates one linked', async () => {
+		const {tools} = await client.listTools();
+		const schemaOf = (name: string) =>
+			tools.find(tool => tool.name === name)?.inputSchema;
+
+		for (const name of ['epiq_issue_link_add', 'epiq_issue_link_remove']) {
+			expect(schemaOf(name)).toMatchObject({
+				required: ['issueId', 'targetId'],
+				properties: {kind: {type: 'string'}},
+			});
+		}
+		expect(schemaOf('epiq_issue_create')?.properties?.['links']).toMatchObject({
+			type: 'array',
+			items: {required: ['targetId']},
+		});
+	});
+
 	it('takes a move position as one flat object', async () => {
 		const {tools} = await client.listTools();
 		const move = tools.find(tool => tool.name === 'epiq_issue_move');

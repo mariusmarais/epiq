@@ -11,6 +11,8 @@ vi.mock('../mcp/epiq-api.js', () => ({
 	restoreTag: vi.fn(),
 	addIssueComment: vi.fn(),
 	addIssueTag: vi.fn(),
+	addIssueLink: vi.fn(),
+	removeIssueLink: vi.fn(),
 	setIssueGoal: vi.fn(),
 	createGoal: vi.fn(),
 	listGoals: vi.fn(),

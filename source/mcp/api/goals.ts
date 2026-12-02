@@ -3,6 +3,7 @@
 
 import {ulid} from '../../lib/event/ulid.js';
 import {actorOf, AppEvent} from '../../lib/board/board-events.model.js';
+import {isTicketDone} from '../../lib/utils/lane-rules.js';
 import {materializeAndPersistAll} from '../../lib/board/board-log.js';
 import {Goal} from '../../lib/model/app-state.model.js';
 import {Ticket} from '../../lib/model/context.model.js';
@@ -22,7 +23,6 @@ import {
 	goalColor,
 	goalBoards,
 	goalMembersOn,
-	isGoalTicketDone,
 	goalNameRefusal,
 	goalProgress,
 	goalsOpenFirst,
@@ -78,7 +78,7 @@ export const apiBoardGoals = (boardId: string): ApiBoardGoal[] =>
 		...goalProgress(goal.id),
 		members: goalMembersOn(goal.id, boardId).map(ticket => ({
 			id: ticket.id,
-			done: isGoalTicketDone(ticket),
+			done: isTicketDone(ticket),
 		})),
 	}));
 

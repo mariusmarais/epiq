@@ -41,6 +41,9 @@ export const GuiMessageSchema = z.discriminatedUnion('type', [
 			parentId: id,
 			description: z.string().optional(),
 			tagNames: z.array(z.string()).optional(),
+			links: z
+				.array(z.object({targetId: id, kind: z.string().optional()}))
+				.optional(),
 		}),
 	),
 	message('board:create', z.object({title: z.string()})),
@@ -83,6 +86,14 @@ export const GuiMessageSchema = z.discriminatedUnion('type', [
 	),
 	message('issue:tag:add', z.object({issueId: id, tagName: z.string()})),
 	message('issue:goal:set', z.object({issueId: id, goal: id.nullable()})),
+	message(
+		'issue:link:add',
+		z.object({issueId: id, targetId: id, kind: z.string().optional()}),
+	),
+	message(
+		'issue:link:remove',
+		z.object({issueId: id, targetId: id, kind: z.string().optional()}),
+	),
 	message('goal:create', z.object({name: z.string(), issueId: id.optional()})),
 	message('goal:rename', z.object({goalId: id, name: z.string()})),
 	message('goal:remove', z.object({goalId: id})),

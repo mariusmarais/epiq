@@ -7,6 +7,8 @@ import {nodeRepo} from '../repository/node-repo.js';
 import {theme} from '../theme/themes.js';
 import {getStringColor, stringToHslHexColor} from '../utils/color.js';
 import {goalMark} from '../utils/goal.utils.js';
+import {breakdownMark, isIssueBlocked} from '../utils/issue-links.js';
+import {BLOCKED_MARK} from '../model/link-kind.model.js';
 import {CursorUI} from './Cursor.js';
 import {useFlashColor} from './useFlashColor.js';
 
@@ -52,7 +54,15 @@ export const TicketListItemCompactUI: React.FC<Props> = ({
 	const paddingRight = 1;
 	const goal = goalMark(ticket, 0);
 	const goalWidth = goal ? 1 + paddingRight : 0;
-	const tagsWidth = tags.length * (1 + paddingRight) + goalWidth;
+	const breakdown = breakdownMark(ticket);
+	const breakdownWidth = breakdown ? breakdown.length + paddingRight : 0;
+	const blocked = isIssueBlocked(ticket);
+	const blockedWidth = blocked ? 1 + paddingRight : 0;
+	const tagsWidth =
+		tags.length * (1 + paddingRight) +
+		goalWidth +
+		breakdownWidth +
+		blockedWidth;
 	const assigneesWidth = assignees.length * (2 + paddingRight);
 
 	const tagsRendered = tags.map(tag => (
@@ -114,9 +124,19 @@ export const TicketListItemCompactUI: React.FC<Props> = ({
 			</Box>
 
 			<Box>
+				{blocked && (
+					<Box paddingRight={paddingRight}>
+						<Text color={theme.red}>{BLOCKED_MARK}</Text>
+					</Box>
+				)}
 				{goal && (
 					<Box paddingRight={paddingRight}>
 						<Text color={goal.color}>◆</Text>
+					</Box>
+				)}
+				{breakdown && (
+					<Box paddingRight={paddingRight}>
+						<Text color={theme.secondary2}>{breakdown}</Text>
 					</Box>
 				)}
 				{tagsRendered}

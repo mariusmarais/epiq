@@ -139,6 +139,10 @@ export const getAffectedNodeIds = (event: AppEvent): string[] => {
 		case 'delete.issue.attachment':
 			return [event.payload.issue];
 
+		case 'add.issue.link':
+		case 'remove.issue.link':
+			return [event.payload.id, event.payload.target];
+
 		case 'delete.node':
 		case 'edit.description':
 			return getNodeIdWithParent(event.payload.id);

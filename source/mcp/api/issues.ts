@@ -34,6 +34,7 @@ import {describeEvent} from '../../lib/board/format-log-utils.js';
 import {
 	MAX_ASSIGNEE_NAME_LENGTH,
 	MAX_ASSIGNEES_PER_CREATE,
+	MAX_LINKS_PER_CREATE,
 	MAX_DESCRIPTION_LENGTH,
 	MAX_TAG_NAME_LENGTH,
 	MAX_TAGS_PER_CREATE,
@@ -84,6 +85,9 @@ import {
 } from './descriptions.js';
 import {findWritableIssue, findWritableSwimlane} from './node-targets.js';
 import {goalFields} from './goals.js';
+import {briefLinkFields, linkFields, linkSummaryFields} from './links.js';
+import {linkAdded, newIssueLinks} from '../../lib/utils/issue-links.js';
+import {NewIssueLinkRequest} from '../../lib/model/link-kind.model.js';
 
 type MoveIssueInput = ToolInput &
 	IssueTargets & {
@@ -107,6 +111,7 @@ type CreateIssueInput = ToolInput & {
 	description?: string;
 	tagNames?: string[];
 	assigneeNames?: string[];
+	links?: NewIssueLinkRequest[];
 };
 
 type CloseIssueInput = ToolInput & IssueTargets;
@@ -183,6 +188,7 @@ export const getIssue = async (input: GetIssueInput) => {
 		tags: getIssueTags(issue),
 		assignees: getIssueAssignees(issue),
 		...goalFields(issue),
+		...linkFields(issue),
 		...getIssueThread(issue.id, input.allComments),
 		...laneDescriptionOf(issue.parentNodeId),
 	} satisfies ApiIssueDetail & {laneDescription?: string});
@@ -252,6 +258,7 @@ export async function listIssues(
 						tags: getIssueTags(n).map(tag => tag.name),
 						assignees: getIssueAssignees(n).map(a => a.name),
 						...goalFields(n),
+						...briefLinkFields(n),
 					} satisfies ApiIssueBrief),
 			),
 		);
@@ -275,6 +282,7 @@ export async function listIssues(
 					tags: getIssueTags(n),
 					assignees: getIssueAssignees(n),
 					...goalFields(n),
+					...linkSummaryFields(n),
 				} satisfies ApiIssue),
 		),
 	);
@@ -307,6 +315,13 @@ export const createIssue = async (input: CreateIssueInput) => {
 			`Cannot set more than ${MAX_ASSIGNEES_PER_CREATE} assignees at once`,
 		);
 	}
+
+	if ((input.links?.length ?? 0) > MAX_LINKS_PER_CREATE) {
+		return failed(`Cannot add more than ${MAX_LINKS_PER_CREATE} links at once`);
+	}
+
+	const links = newIssueLinks(input.links ?? []);
+	if (isFail(links)) return links;
 
 	const laneResult = findWritableSwimlane(input.parentId);
 	if (isFail(laneResult)) return laneResult;
@@ -405,6 +420,14 @@ export const createIssue = async (input: CreateIssueInput) => {
 		} satisfies AppEvent<'add.issue.assignee'>);
 
 		assignees.push({id: assigneeId, name: assigneeName});
+	}
+
+	for (const link of links.value) {
+		events.push({
+			id: ulid(),
+			...actorOf(ready.value.actor),
+			...linkAdded(issueId, link),
+		});
 	}
 
 	const results = materializeAndPersistAll(

@@ -16,7 +16,14 @@ import {
 	AnyContext,
 	isSwimlaneNode,
 	isTicketNode,
+	Ticket,
 } from '../model/context.model.js';
+import {
+	linkKindOf,
+	sameLink,
+	storedLink,
+	TicketLink,
+} from '../model/link-kind.model.js';
 import {NavNode} from '../model/navigation-node.model.js';
 import {
 	failed,
@@ -32,6 +39,7 @@ import {
 	setStateEntry,
 	updateState,
 } from '../state/state.js';
+import {linkRefusal} from '../utils/issue-links.js';
 import {groupChildrenByParent} from './children.js';
 import {getOrderedChildren} from './rank.js';
 
@@ -807,6 +815,48 @@ export const nodeRepo = {
 		});
 
 		return succeeded('Removed from goal', {goal: goalId});
+	},
+
+	addLink(sourceId: string, link: TicketLink): Result<TicketLink> {
+		const refusal = linkRefusal(sourceId, link);
+		if (refusal) return failed(refusal);
+		const source = this.getNode(sourceId) as Ticket;
+
+		const links = source.props.links ?? [];
+		if (links.some(held => sameLink(held, link))) {
+			return failed('Already linked');
+		}
+
+		// Of an exclusive kind, the later link in causal order is the one kept.
+		const kept = linkKindOf(link.kind)?.exclusive
+			? links.filter(held => held.kind !== link.kind)
+			: links;
+		this.updateNode({
+			...source,
+			props: {...source.props, links: [...kept, storedLink(link)]},
+		});
+
+		return succeeded('Linked', storedLink(link));
+	},
+
+	removeLink(sourceId: string, link: TicketLink): Result<TicketLink> {
+		const refusal = linkRefusal(sourceId, link);
+		if (refusal) return failed(refusal);
+		const source = this.getNode(sourceId) as Ticket;
+
+		const links = source.props.links ?? [];
+		if (!links.some(held => sameLink(held, link))) {
+			return succeeded('Not linked', storedLink(link));
+		}
+
+		const {links: _links, ...props} = source.props;
+		const left = links.filter(held => !sameLink(held, link));
+		this.updateNode({
+			...source,
+			props: left.length > 0 ? {...props, links: left} : props,
+		});
+
+		return succeeded('Unlinked', storedLink(link));
 	},
 
 	createGoal(goal: Goal): Result<Goal> {

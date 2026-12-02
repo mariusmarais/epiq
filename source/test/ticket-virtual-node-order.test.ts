@@ -72,6 +72,7 @@ describe('a ticket’s virtual rows', () => {
 			'Description',
 			'Assignees',
 			'Tags',
+			'Links',
 			'History',
 			'Diff',
 			'Comments',

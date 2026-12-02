@@ -11,6 +11,8 @@ export const CmdKeywords = {
 	UNTAG: 'untag',
 	GOAL: 'goal',
 	UNGOAL: 'ungoal',
+	LINK: 'link',
+	UNLINK: 'unlink',
 	RULE: 'rule',
 	UNRULE: 'unrule',
 	MOVE: 'move',
