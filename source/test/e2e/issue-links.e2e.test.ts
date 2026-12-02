@@ -98,4 +98,34 @@ describe('TUI issue links e2e', () => {
 		},
 		testTimeout,
 	);
+
+	it(
+		'marks an issue blocked in its lane while its blocker is open',
+		async () => {
+			const tui = setupTui();
+
+			try {
+				await commonSteps.init(tui);
+
+				tui.input(ENTER);
+				await tui.waitFor('Todo (0)');
+
+				await run(tui, ':new issue Gate', 'new issue Gate');
+				await run(tui, ':new issue Waiter', 'new issue Waiter');
+				await tui.waitFor('Todo (2)', 4_000);
+
+				tui.input(ENTER);
+				await tui.waitFor('Links:', 4_000);
+				const gate = await pickRef(tui, 'Gat', 'Gate');
+				await run(tui, `${gate} blocked-by`, `link ${gate} blocked-by`);
+				await tui.waitFor(new RegExp(`Blocked by\\s+${gate}\\s+Gate`), 4_000);
+
+				tui.input('q');
+				await tui.waitFor(/Waiter[^\n]*⊘/, 4_000);
+			} finally {
+				await tui.destroy();
+			}
+		},
+		testTimeout,
+	);
 });

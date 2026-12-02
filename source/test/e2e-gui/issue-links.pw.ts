@@ -34,11 +34,13 @@ test('a See also link is made from the palette, shows on both tickets, and is re
 	const secondRef = await addTicketForRef(page, second);
 	await expect(links(page).getByTestId('links-empty')).toBeVisible();
 
-	// The ticket, then the kind: here only See also.
+	// The ticket, then the kind.
 	await runCommand(page, 'Link issue');
 	await page.keyboard.type(firstRef);
 	await expect(rows(page).first()).toContainText(first);
 	await page.keyboard.press('Enter');
+	await expect(rows(page)).toHaveText(['Blocked by', 'Blocks', 'See also']);
+	await page.keyboard.type('See also');
 	await expect(rows(page)).toHaveText(['See also']);
 	await page.keyboard.press('Enter');
 	await expect(palette(page)).toBeHidden();
