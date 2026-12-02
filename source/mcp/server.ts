@@ -203,7 +203,7 @@ export const createMcpServer = () => {
 		'epiq_issue_list',
 		{
 			description:
-				'List Epiq issues: id, title, swimlane title and id, goal, tag and assignee names, and childOf: the ref of the issue it is a child of. Narrow with boardId, swimlaneId, tag, assignee or query (matched against title and description). brief: false adds descriptions and the rest; read one ticket with epiq_issue_get instead.',
+				'List Epiq issues: id, title, swimlane title and id, goal, tag and assignee names, childOf: the ref of the issue it is a child of, and blocked: true while a blocker is unfinished. Narrow with boardId, swimlaneId, tag, assignee or query (matched against title and description). brief: false adds descriptions and the rest; read one ticket with epiq_issue_get instead.',
 			inputSchema: z.object({
 				repoRoot: z.string().optional(),
 				includeClosed: z.boolean().optional(),
