@@ -300,6 +300,15 @@ export const linkRemoveChanges = (
 		);
 	}
 
+	if (changes.length === 0 && stored(targetId, {target: issueId, kind})) {
+		return failed(
+			`${nodeRef(targetId)} holds this link, as ${linkLabel(
+				kind,
+				'out',
+			)} ${nodeRef(issueId)}: remove it from ${nodeRef(targetId)}`,
+		);
+	}
+
 	return succeeded(changes.length ? 'Unlink' : 'No changes made', changes);
 };
 

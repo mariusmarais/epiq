@@ -153,6 +153,28 @@ describe('a child-of link', () => {
 		expect(await childrenOf(repoRoot, parent)).toEqual([]);
 	});
 
+	it('is not detached from the parent, and says to detach it from the child', async () => {
+		const {repoRoot, file, childOf} = await seed();
+		const parent = await file('Parent');
+		const child = await file('Child');
+		unwrap(await childOf(child, parent));
+
+		const removed = await removeIssueLink({
+			repoRoot,
+			issueId: parent,
+			targetId: child,
+			kind: 'child-of',
+		});
+
+		expect(isFail(removed)).toBe(true);
+		expect(removed.message).toBe(
+			`${nodeRef(child)} holds this link, as Parent ${nodeRef(
+				parent,
+			)}: remove it from ${nodeRef(child)}`,
+		);
+		expect(await parentsOf(repoRoot, child)).toEqual([parent]);
+	});
+
 	it('lists children in creation order, to any depth', async () => {
 		const {repoRoot, file, childOf} = await seed();
 		const root = await file('Root');
