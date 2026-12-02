@@ -74,7 +74,7 @@ import {
 	linkChoiceWords,
 	linkViewWord,
 	scopedLinks,
-} from './commands/link-ticket.cmd.js';
+} from './link-picker.js';
 import {nodeRef, normalizeRef} from '../utils/node-ref.js';
 import {sanitizeInlineText} from '../utils/string.utils.js';
 

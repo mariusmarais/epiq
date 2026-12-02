@@ -18,13 +18,14 @@ import {getSafeState, isDeferringDerive} from '../state/state.js';
 import {nodeRef} from './node-ref.js';
 import {boardsEverOnOf} from './ticket-boards.js';
 
+// No state, or one with no nodes yet, still answers: there are no links.
 const stateOrNone = () => {
 	const state = getSafeState();
 	return isFail(state) ? null : state.value;
 };
 
 const liveTicket = (id: string): Ticket | undefined => {
-	const node = stateOrNone()?.nodes[id];
+	const node = stateOrNone()?.nodes?.[id];
 	return node && isTicketNode(node) && !node.isDeleted ? node : undefined;
 };
 
@@ -44,7 +45,7 @@ const incoming = (): Incoming => {
 	if (cached) return cached;
 
 	const index: Incoming = new Map();
-	for (const node of Object.values(state.nodes)) {
+	for (const node of Object.values(state.nodes ?? {})) {
 		if (!isTicketNode(node) || node.isDeleted) continue;
 		for (const {target, kind} of linksFrom(node)) {
 			const into = index.get(target) ?? [];
@@ -116,7 +117,7 @@ export const issueBoardId = (ticket: Ticket): string | undefined => {
 		return boardsEverOnOf(ticket).at(-1);
 	}
 	const lane = ticket.parentNodeId
-		? stateOrNone()?.nodes[ticket.parentNodeId]
+		? stateOrNone()?.nodes?.[ticket.parentNodeId]
 		: undefined;
 	return lane?.parentNodeId ?? undefined;
 };

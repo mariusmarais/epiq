@@ -34,7 +34,7 @@ import {generatePeekOffsetHints} from './validate-date.js';
 import {laneRules, rulesLacking} from '../utils/lane-rules.js';
 import {issueLinks} from '../utils/issue-links.js';
 import {nodeRef} from '../utils/node-ref.js';
-import {linkableIssues, scopedLinks} from './commands/link-ticket.cmd.js';
+import {linkableIssues, scopedLinks} from './link-picker.js';
 
 const EDITABLE_NODES: AnyContext[] = ['BOARD', 'TICKET', 'SWIMLANE', 'COMMENT'];
 

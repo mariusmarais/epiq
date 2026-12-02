@@ -21,6 +21,7 @@ const LANE = '01J000000000000000000LANE';
 // lane the board no longer has.
 const GONE_LANE = '01J00000000000000000GONEL';
 const ISSUE = '01J0000000000000000ISSUE0';
+const LINKED = '01J000000000000000LINKED00';
 const FIELD = '01J0000000000000000FIELD0';
 const COMMENT = '01J000000000000000COMMENT';
 const ATTACHMENT = '01J0000000000000000ATTACH';
@@ -132,6 +133,10 @@ const log = (): AppEvent[] => [
 	at('edit.goal.description', {id: GOAL, md: 'Why it matters'}),
 	at('add.issue.goal', {id: ISSUE, goal: GOAL}),
 	at('remove.issue.goal', {id: ISSUE, goal: GOAL}),
+	// A link names nobody either: two issues, by id.
+	at('add.issue', {id: LINKED, name: 'Linked', parent: LANE, rank: 'a1'}),
+	at('add.issue.link', {id: ISSUE, target: LINKED}),
+	at('remove.issue.link', {id: ISSUE, target: LINKED}),
 	at('tombstone.goal', {id: GOAL}),
 
 	at('add.issue.comment', {
