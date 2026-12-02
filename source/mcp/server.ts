@@ -203,7 +203,7 @@ export const createMcpServer = () => {
 		'epiq_issue_list',
 		{
 			description:
-				'List Epiq issues: id, title, swimlane title and id, goal, tag and assignee names. Narrow with boardId, swimlaneId, tag, assignee or query (matched against title and description). brief: false adds descriptions and the rest; read one ticket with epiq_issue_get instead.',
+				'List Epiq issues: id, title, swimlane title and id, goal, tag and assignee names, and childOf: the ref of the issue it is a child of. Narrow with boardId, swimlaneId, tag, assignee or query (matched against title and description). brief: false adds descriptions and the rest; read one ticket with epiq_issue_get instead.',
 			inputSchema: z.object({
 				repoRoot: z.string().optional(),
 				includeClosed: z.boolean().optional(),
@@ -571,7 +571,7 @@ export const createMcpServer = () => {
 		'epiq_issue_link_add',
 		{
 			description:
-				'Link an Epiq issue to another, on any board: no kind is See also, shown on both issues. Adding a link that exists changes nothing.',
+				'Link an Epiq issue to another, on any board: no kind is See also, shown on both issues. kind "child-of" makes the issue a child of the target, replacing any earlier parent; one that would make an issue its own ancestor is refused. Adding a link that exists changes nothing.',
 			inputSchema: z.object({
 				issueId: z.string().min(1),
 				...linkInput.shape,

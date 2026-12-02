@@ -9,9 +9,32 @@ export type LinkKind = {
 	inverse: string;
 	/** Where its links stand in a Links section, lowest first, ahead of See also. */
 	order: number;
+	/** What a picker offers for the linked-to end, when not `inverse`. */
+	inverseChoice?: string;
+	/**
+	 * Whether a link may close a loop of its kind: `refuse-live` refuses it
+	 * when written, `strict` also skips it on replay. Absent is allowed.
+	 */
+	cycles?: 'allowed' | 'refuse-live' | 'strict';
+	/** An issue holds one link of the kind: a later one replaces it. */
+	exclusive?: boolean;
+	/** The linked-to issue shows how many of its linkers are done. */
+	progress?: boolean;
 };
 
-export const LINK_KINDS: Readonly<Record<string, LinkKind>> = {};
+export const CHILD_OF = 'child-of';
+
+export const LINK_KINDS: Readonly<Record<string, LinkKind>> = {
+	[CHILD_OF]: {
+		forward: 'Parent',
+		inverse: 'Children',
+		inverseChoice: 'Child',
+		order: 1,
+		cycles: 'strict',
+		exclusive: true,
+		progress: true,
+	},
+};
 
 export const SEE_ALSO = 'See also';
 
@@ -61,7 +84,11 @@ export const linkKindChoices = (): LinkKindChoice[] => [
 		.sort(([, a], [, b]) => a.order - b.order)
 		.flatMap(([kind, declared]) => [
 			{kind, direction: 'out' as const, label: declared.forward},
-			{kind, direction: 'in' as const, label: declared.inverse},
+			{
+				kind,
+				direction: 'in' as const,
+				label: declared.inverseChoice ?? declared.inverse,
+			},
 		]),
 	{direction: 'out', label: SEE_ALSO},
 ];

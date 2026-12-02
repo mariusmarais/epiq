@@ -142,6 +142,19 @@ const buildEvents = (issueCount: number): AppEvent[] => {
 				event('remove.issue.link', {id: target, target: id}),
 			);
 		}
+		// A child re-parented by a later link, and a link that would close a loop.
+		if (i % 3 === 2) {
+			const child = {id, kind: 'child-of'};
+			log.push(
+				event('add.issue.link', {...child, target: issueId(i - 1)}),
+				event('add.issue.link', {...child, target: issueId(i - 2)}),
+				event('add.issue.link', {
+					id: issueId(i - 2),
+					target: id,
+					kind: 'child-of',
+				}),
+			);
+		}
 		// Closing relocates the node, so it carries a position like a move does.
 		if (i % 7 === 0)
 			log.push(

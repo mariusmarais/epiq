@@ -85,7 +85,7 @@ import {
 } from './descriptions.js';
 import {findWritableIssue, findWritableSwimlane} from './node-targets.js';
 import {goalFields} from './goals.js';
-import {linkFields} from './links.js';
+import {breakdownFields, childOfField, linkFields} from './links.js';
 import {linkAdded, newIssueLinks} from '../../lib/utils/issue-links.js';
 
 type MoveIssueInput = ToolInput &
@@ -257,6 +257,7 @@ export async function listIssues(
 						tags: getIssueTags(n).map(tag => tag.name),
 						assignees: getIssueAssignees(n).map(a => a.name),
 						...goalFields(n),
+						...childOfField(n),
 					} satisfies ApiIssueBrief),
 			),
 		);
@@ -280,6 +281,7 @@ export async function listIssues(
 					tags: getIssueTags(n),
 					assignees: getIssueAssignees(n),
 					...goalFields(n),
+					...breakdownFields(n),
 				} satisfies ApiIssue),
 		),
 	);

@@ -12,7 +12,9 @@ import {
 	succeeded,
 } from '../../lib/model/result-types.js';
 import {
+	childOfIssue,
 	issueBoardId,
+	linkProgress,
 	issueLinks,
 	LinkChange,
 	linkAddChanges,
@@ -42,10 +44,22 @@ export const apiIssueLinks = (ticket: Ticket): ApiIssueLink[] =>
 		};
 	});
 
+/** The ref of the issue a ticket is a child of, when it is one. */
+export const childOfField = (ticket: Ticket) => {
+	const childOf = childOfIssue(ticket);
+	return childOf ? {childOf: nodeRef(childOf.id)} : {};
+};
+
+/** Where a ticket stands in a breakdown: its Parent, its Children's progress. */
+export const breakdownFields = (ticket: Ticket) => {
+	const progress = linkProgress(ticket);
+	return {...childOfField(ticket), ...(progress && {progress})};
+};
+
 /** What a ticket carries about its links, for every projection of it. */
 export const linkFields = (ticket: Ticket) => {
 	const links = apiIssueLinks(ticket);
-	return links.length > 0 ? {links} : {};
+	return {...(links.length > 0 && {links}), ...breakdownFields(ticket)};
 };
 
 type IssueLinkInput = ToolInput & {

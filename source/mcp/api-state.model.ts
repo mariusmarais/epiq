@@ -41,6 +41,10 @@ export type ApiIssue = {
 	goal?: ApiGoalRef;
 	/** Its links from both ends, deleted issues left out; absent when none. */
 	links?: ApiIssueLink[];
+	/** The ref of the issue it is a child of; absent when none. */
+	childOf?: string;
+	/** How many of its live children are done; absent when it has none. */
+	progress?: {done: number; total: number};
 	parentNodeId: string;
 	isClosed: boolean;
 	/**
@@ -110,6 +114,8 @@ export type ApiIssueBrief = {
 	tags: string[];
 	assignees: string[];
 	goal?: ApiGoalRef;
+	/** The ref of the issue it is a child of. */
+	childOf?: string;
 };
 
 export type ApiSwimlane = {

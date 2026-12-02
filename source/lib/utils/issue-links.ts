@@ -5,9 +5,11 @@ import {AppEvent} from '../board/board-events.model.js';
 import {CLOSED_SWIMLANE_ID} from '../board/static-ids.js';
 import {isTicketNode, Ticket} from '../model/context.model.js';
 import {
+	CHILD_OF,
 	isLinkKindName,
 	LinkDirection,
 	linkGroupOrder,
+	linkKindOf,
 	linkLabel,
 	sameLink,
 	storedLink,
@@ -15,6 +17,7 @@ import {
 import {TicketLink} from '../model/navigation-node.model.js';
 import {failed, isFail, Result, succeeded} from '../model/result-types.js';
 import {getSafeState, isDeferringDerive} from '../state/state.js';
+import {isTicketDone} from './lane-rules.js';
 import {nodeRef} from './node-ref.js';
 import {boardsEverOnOf} from './ticket-boards.js';
 
@@ -111,6 +114,29 @@ export const issueLinks = (ticket: Ticket): IssueLinkView[] => {
 	return views.sort(compareViews);
 };
 
+/** The live issue this one is a child of, if any. */
+export const childOfIssue = (ticket: Ticket): Ticket | undefined => {
+	const link = linksFrom(ticket).find(held => held.kind === CHILD_OF);
+	return link ? liveTicket(link.target) : undefined;
+};
+
+/**
+ * How many of the live issues linked to this one by a kind that shows
+ * progress are done; none when there are none.
+ */
+export const linkProgress = (
+	ticket: Ticket,
+): {done: number; total: number} | undefined => {
+	const sources = new Set(
+		(incoming().get(ticket.id) ?? [])
+			.filter(({kind}) => linkKindOf(kind)?.progress)
+			.map(({source}) => source),
+	);
+	const live = [...sources].flatMap(id => liveTicket(id) ?? []);
+	if (live.length === 0) return undefined;
+	return {done: live.filter(isTicketDone).length, total: live.length};
+};
+
 /** The board an issue reads as on: its own, or once closed the last it stood on. */
 export const issueBoardId = (ticket: Ticket): string | undefined => {
 	if (ticket.parentNodeId === CLOSED_SWIMLANE_ID) {
@@ -120,6 +146,38 @@ export const issueBoardId = (ticket: Ticket): string | undefined => {
 		? stateOrNone()?.nodes?.[ticket.parentNodeId]
 		: undefined;
 	return lane?.parentNodeId ?? undefined;
+};
+
+/**
+ * Whether a `kind` link from source to target would close a loop: the target
+ * already reaches the source through live links of that kind.
+ */
+export const wouldCloseCycle = (
+	kind: string,
+	source: string,
+	target: string,
+): boolean => {
+	const seen = new Set<string>();
+	const pending = [target];
+	while (pending.length > 0) {
+		const id = pending.pop()!;
+		if (id === source) return true;
+		if (seen.has(id)) continue;
+		seen.add(id);
+		const node = liveTicket(id);
+		if (!node) continue;
+		for (const link of linksFrom(node)) {
+			if (link.kind === kind && liveTicket(link.target)) {
+				pending.push(link.target);
+			}
+		}
+	}
+	return false;
+};
+
+const refusesCycle = (kind: string | undefined) => {
+	const cycles = linkKindOf(kind)?.cycles;
+	return cycles === 'refuse-live' || cycles === 'strict';
 };
 
 export type LinkChange = Pick<
@@ -181,7 +239,25 @@ export const linkAddChanges = (request: LinkRequest): Result<LinkChange[]> => {
 		(isSymmetric(kind) && stored(targetId, {target: issueId, kind}));
 	if (there) return succeeded('No changes made', []);
 
+	if (kind !== undefined && refusesCycle(kind)) {
+		if (wouldCloseCycle(kind, issueId, targetId)) {
+			return failed(
+				`${linkEventText({
+					id: issueId,
+					target: targetId,
+					kind,
+				})} would close a loop of ${kind} links`,
+			);
+		}
+	}
+
+	// Removed first, so the issue replaced keeps its own history entry.
+	const replaced = linkKindOf(kind)?.exclusive
+		? linksFrom(liveTicket(issueId)!).filter(held => held.kind === kind)
+		: [];
+
 	return succeeded('Link', [
+		...replaced.map(held => change('remove.issue.link', issueId, held)),
 		change('add.issue.link', issueId, {target: targetId, kind}),
 	]);
 };
@@ -227,7 +303,14 @@ export const newIssueLinks = (links: TicketLink[]): Result<TicketLink[]> => {
 			kind: link.kind,
 		});
 		if (refused) return failed(refused);
-		if (!kept.some(held => sameLink(held, link))) kept.push(storedLink(link));
+		if (kept.some(held => sameLink(held, link))) continue;
+		if (
+			linkKindOf(link.kind)?.exclusive &&
+			kept.some(held => held.kind === link.kind)
+		) {
+			return failed(`An issue holds one ${linkLabel(link.kind, 'out')} link`);
+		}
+		kept.push(storedLink(link));
 	}
 	return succeeded('Links', kept);
 };

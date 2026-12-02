@@ -20,6 +20,7 @@ import {
 } from '../model/context.model.js';
 import {
 	isLinkKindName,
+	linkKindOf,
 	sameLink,
 	storedLink,
 } from '../model/link-kind.model.js';
@@ -848,9 +849,13 @@ export const nodeRepo = {
 			return failed('Already linked');
 		}
 
+		// Of an exclusive kind, the later link in causal order is the one kept.
+		const kept = linkKindOf(link.kind)?.exclusive
+			? links.filter(held => held.kind !== link.kind)
+			: links;
 		this.updateNode({
 			...source,
-			props: {...source.props, links: [...links, storedLink(link)]},
+			props: {...source.props, links: [...kept, storedLink(link)]},
 		});
 
 		return succeeded('Linked', storedLink(link));
