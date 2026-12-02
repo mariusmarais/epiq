@@ -1,7 +1,10 @@
 // The ticket panel's Links: the issues this one is linked with, from either
 // end, grouped by what the link reads as. Edited from the palette.
 
-import {linkGroupOrder, linkLabel} from '../../../lib/model/link-kind.model.js';
+import {
+	compareLinkKinds,
+	linkLabel,
+} from '../../../lib/model/link-kind.model.js';
 import {GUI_THEME, TEXT} from '../lib/gui-theme';
 import {Button} from './Button';
 import {GuiIssue, GuiIssueLink} from '../lib/gui-state.model';
@@ -14,11 +17,7 @@ type LinkGroup = {label: string; links: GuiIssueLink[]};
 // The server sends them in display order; grouped here by label, keeping it.
 const groupLinks = (links: GuiIssueLink[]): LinkGroup[] => {
 	const groups: LinkGroup[] = [];
-	const ordered = [...links].sort((a, b) => {
-		const [groupA, nameA] = linkGroupOrder(a.kind);
-		const [groupB, nameB] = linkGroupOrder(b.kind);
-		return groupA - groupB || nameA.localeCompare(nameB);
-	});
+	const ordered = [...links].sort((a, b) => compareLinkKinds(a.kind, b.kind));
 	for (const link of ordered) {
 		const label = linkLabel(link.kind, link.direction);
 		const group = groups.find(held => held.label === label);

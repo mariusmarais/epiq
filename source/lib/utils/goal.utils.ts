@@ -195,11 +195,8 @@ export const boardGoals = (boardId: string): Goal[] =>
  */
 export const goalProgress = (goalId: string): {done: number; total: number} => {
 	const members = goalMembers(goalId);
-	return {done: members.filter(isGoalTicketDone).length, total: members.length};
+	return {done: members.filter(isTicketDone).length, total: members.length};
 };
-
-/** Whether a ticket counts as done for its goal: closed, or in a done lane. */
-export const isGoalTicketDone = isTicketDone;
 
 /** The project's goals, oldest first, those still open ahead of the closed. */
 export const goalsOpenFirst = (): Goal[] =>

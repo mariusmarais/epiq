@@ -453,11 +453,11 @@ describe('the GUI command registry', () => {
 			]);
 
 			link.run(linking, offered![0]!, kinds!.at(-1)!);
-			expect(linking.handlers.addIssueLink).toHaveBeenCalledWith(
-				'issue-1',
-				'i2',
-				undefined,
-			);
+			expect(linking.handlers.addIssueLink).toHaveBeenCalledWith({
+				issueId: 'issue-1',
+				targetId: 'i2',
+				kind: undefined,
+			});
 		});
 
 		it('makes the pick a Parent of the ticket, or a Child of it', () => {
@@ -467,18 +467,18 @@ describe('the GUI command registry', () => {
 			const [, , parent, child] = link.nextArguments!(linking, related!);
 
 			link.run(linking, related!, parent!);
-			expect(linking.handlers.addIssueLink).toHaveBeenLastCalledWith(
-				'issue-1',
-				'i2',
-				'child-of',
-			);
+			expect(linking.handlers.addIssueLink).toHaveBeenLastCalledWith({
+				issueId: 'issue-1',
+				targetId: 'i2',
+				kind: 'child-of',
+			});
 
 			link.run(linking, related!, child!);
-			expect(linking.handlers.addIssueLink).toHaveBeenLastCalledWith(
-				'i2',
-				'issue-1',
-				'child-of',
-			);
+			expect(linking.handlers.addIssueLink).toHaveBeenLastCalledWith({
+				issueId: 'i2',
+				targetId: 'issue-1',
+				kind: 'child-of',
+			});
 		});
 
 		it('adds a child to an open ticket, not a closed one', () => {
@@ -502,18 +502,16 @@ describe('the GUI command registry', () => {
 			link.run(linking, picked!, kinds[0]!);
 			link.run(linking, picked!, kinds[1]!);
 
-			expect(linking.handlers.addIssueLink).toHaveBeenNthCalledWith(
-				1,
-				'issue-1',
-				'i2',
-				'blocked-by',
-			);
-			expect(linking.handlers.addIssueLink).toHaveBeenNthCalledWith(
-				2,
-				'i2',
-				'issue-1',
-				'blocked-by',
-			);
+			expect(linking.handlers.addIssueLink).toHaveBeenNthCalledWith(1, {
+				issueId: 'issue-1',
+				targetId: 'i2',
+				kind: 'blocked-by',
+			});
+			expect(linking.handlers.addIssueLink).toHaveBeenNthCalledWith(2, {
+				issueId: 'i2',
+				targetId: 'issue-1',
+				kind: 'blocked-by',
+			});
 		});
 
 		it("offers the ticket's links to remove, from whichever end made each", () => {
@@ -547,19 +545,19 @@ describe('the GUI command registry', () => {
 			]);
 
 			unlink.run(linked, offered![0]!);
-			expect(linked.handlers.removeIssueLink).toHaveBeenCalledWith(
-				'issue-1',
-				'i2',
-				undefined,
-			);
+			expect(linked.handlers.removeIssueLink).toHaveBeenCalledWith({
+				issueId: 'issue-1',
+				targetId: 'i2',
+				kind: undefined,
+			});
 
 			// Made by the other end, so removed as it was made.
 			unlink.run(linked, offered![1]!);
-			expect(linked.handlers.removeIssueLink).toHaveBeenCalledWith(
-				'i3',
-				'issue-1',
-				'duplicates',
-			);
+			expect(linked.handlers.removeIssueLink).toHaveBeenCalledWith({
+				issueId: 'i3',
+				targetId: 'issue-1',
+				kind: 'duplicates',
+			});
 		});
 
 		it('says so when the ticket has no links to remove', () => {

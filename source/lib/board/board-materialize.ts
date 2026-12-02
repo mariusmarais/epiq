@@ -20,8 +20,7 @@ import {
 import {AppEvent, AppEventMap} from './board-events.model.js';
 import {CLOSED_SWIMLANE_ID} from './static-ids.js';
 import {applyRepoEvent, RepoEntry} from './board-repos.js';
-import {linkKindOf} from '../model/link-kind.model.js';
-import {wouldCloseCycle} from '../utils/issue-links.js';
+import {closesRefusedCycle} from '../utils/issue-links.js';
 
 // How each board event applies to the board's state. Every precondition is a
 // `materializeSkip`, so a replay converges over an event that lost a race.
@@ -517,11 +516,7 @@ export const boardHandlers: EventHandlers<AppEventMap> = {
 
 	'add.issue.link': event => {
 		const {id, ...link} = event.payload;
-		if (
-			link.kind !== undefined &&
-			linkKindOf(link.kind)?.cycles === 'strict' &&
-			wouldCloseCycle(link.kind, id, link.target)
-		) {
+		if (closesRefusedCycle(id, link, 'replay')) {
 			return materializeSkip(`Link would close a ${link.kind} loop`, event);
 		}
 

@@ -1,5 +1,6 @@
 import type {NodeHistory} from '../../lib/board/node-history.js';
 import {AnyContext} from './context.model.js';
+import type {TicketLink} from './link-kind.model.js';
 
 export type EmptyProps = Record<string, never>;
 
@@ -14,8 +15,6 @@ export type TicketProps = {
 	// The issues this one links to, as linked; links to it are derived.
 	links?: TicketLink[];
 };
-
-export type TicketLink = {target: string; kind?: string};
 
 export type BoardProps = {
 	// Shorthand reference derived from the ULID tail

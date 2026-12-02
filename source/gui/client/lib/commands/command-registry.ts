@@ -1,19 +1,15 @@
 import {CmdKeywords} from '../../../../lib/command-line/cmd-keywords.js';
 import {
 	LinkDirection,
+	linkEnds,
 	linkKindChoices,
 	linkLabel,
 } from '../../../../lib/model/link-kind.model.js';
 import {CommandContext, GuiCommand} from './command.model';
 
-// A link's kind and end, carried in an argument id: kinds are kebab-case.
+// Unique among a picker's options; what it means travels in `link`.
 const linkChoiceId = (direction: LinkDirection, kind?: string) =>
 	`${direction}:${kind ?? ''}`;
-
-const fromLinkChoiceId = (id: string) => {
-	const [direction, kind] = id.split(':');
-	return {direction: direction as LinkDirection, kind: kind || undefined};
-};
 
 // The reasons a command cannot run, written once: every command that needs a
 // ticket says the same thing about not having one.
@@ -229,19 +225,19 @@ export const buildCommandRegistry = (): GuiCommand[] => [
 					hint: `${ticket.boardTitle} · ${ticket.ref}`,
 				})),
 		nextArguments: () =>
-			linkKindChoices().map(choice => ({
-				id: linkChoiceId(choice.direction, choice.kind),
-				title: choice.label,
+			linkKindChoices().map(({direction, kind, label}) => ({
+				id: linkChoiceId(direction, kind),
+				title: label,
+				link: {direction, kind},
 			})),
 		// An inverse choice is the picked ticket's link to this one.
 		run: (context, argument, next) => {
-			if (!context.issue || !argument || !next) return;
-			const {direction, kind} = fromLinkChoiceId(next.id);
-			const [from, to] =
-				direction === 'out'
-					? [context.issue.id, argument.id]
-					: [argument.id, context.issue.id];
-			context.handlers.addIssueLink(from, to, kind);
+			if (!context.issue || !argument || !next?.link) return;
+			const {direction, kind} = next.link;
+			context.handlers.addIssueLink({
+				...linkEnds(direction, context.issue.id, argument.id),
+				kind,
+			});
 		},
 	},
 	{
@@ -258,17 +254,17 @@ export const buildCommandRegistry = (): GuiCommand[] => [
 				title: link.title,
 				keywords: [link.ref],
 				hint: `${linkLabel(link.kind, link.direction)} · ${link.ref}`,
+				link: {direction: link.direction, kind: link.kind, otherId: link.id},
 			})),
 		// Removed as it was made: by the end that made it.
 		run: (context, argument) => {
-			if (!context.issue || !argument) return;
-			const {direction, kind} = fromLinkChoiceId(argument.id);
-			const otherId = argument.id.split(':')[2] ?? '';
-			const [from, to] =
-				direction === 'out'
-					? [context.issue.id, otherId]
-					: [otherId, context.issue.id];
-			context.handlers.removeIssueLink(from, to, kind);
+			const otherId = argument?.link?.otherId;
+			if (!context.issue || !argument?.link || !otherId) return;
+			const {direction, kind} = argument.link;
+			context.handlers.removeIssueLink({
+				...linkEnds(direction, context.issue.id, otherId),
+				kind,
+			});
 		},
 	},
 	{

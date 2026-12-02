@@ -19,12 +19,12 @@ import {
 	Ticket,
 } from '../model/context.model.js';
 import {
-	isLinkKindName,
 	linkKindOf,
 	sameLink,
 	storedLink,
+	TicketLink,
 } from '../model/link-kind.model.js';
-import {NavNode, TicketLink} from '../model/navigation-node.model.js';
+import {NavNode} from '../model/navigation-node.model.js';
 import {
 	failed,
 	isFail,
@@ -39,6 +39,7 @@ import {
 	setStateEntry,
 	updateState,
 } from '../state/state.js';
+import {linkRefusal} from '../utils/issue-links.js';
 import {groupChildrenByParent} from './children.js';
 import {getOrderedChildren} from './rank.js';
 
@@ -105,26 +106,6 @@ const failIfReadonly = (
 	} as const;
 
 	return failed(msgByAction[action]);
-};
-
-// Why a link may not be written from this node, as replay reads it.
-const linkRefusal = (
-	source: NavNode<AnyContext> | undefined,
-	{target, kind}: TicketLink,
-): ReturnFail | null => {
-	if (!source || source.isDeleted) return failed('Issue not found');
-	if (!isTicketNode(source)) return failed('Source is not an issue');
-	const readonlyFail = failIfReadonly(source, 'edit');
-	if (readonlyFail) return readonlyFail;
-	if (target === source.id) return failed('An issue cannot link to itself');
-	const to = getState().nodes[target];
-	if (!to || to.isDeleted || !isTicketNode(to)) {
-		return failed('Linked issue not found');
-	}
-	if (kind !== undefined && !isLinkKindName(kind)) {
-		return failed(`"${kind}" is not a link kind`);
-	}
-	return null;
 };
 
 export const nodeRepo = {
@@ -836,12 +817,9 @@ export const nodeRepo = {
 		return succeeded('Removed from goal', {goal: goalId});
 	},
 
-	addLink(
-		sourceId: string,
-		link: TicketLink,
-	): Result<{target: string; kind?: string}> {
-		const refusal = linkRefusal(this.getNode(sourceId), link);
-		if (refusal) return refusal;
+	addLink(sourceId: string, link: TicketLink): Result<TicketLink> {
+		const refusal = linkRefusal(sourceId, link);
+		if (refusal) return failed(refusal);
 		const source = this.getNode(sourceId) as Ticket;
 
 		const links = source.props.links ?? [];
@@ -861,12 +839,9 @@ export const nodeRepo = {
 		return succeeded('Linked', storedLink(link));
 	},
 
-	removeLink(
-		sourceId: string,
-		link: TicketLink,
-	): Result<{target: string; kind?: string}> {
-		const refusal = linkRefusal(this.getNode(sourceId), link);
-		if (refusal) return refusal;
+	removeLink(sourceId: string, link: TicketLink): Result<TicketLink> {
+		const refusal = linkRefusal(sourceId, link);
+		if (refusal) return failed(refusal);
 		const source = this.getNode(sourceId) as Ticket;
 
 		const links = source.props.links ?? [];

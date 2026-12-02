@@ -3,7 +3,8 @@ import {
 	materializeAndPersistAll,
 	resolveActorId,
 } from '../../board/board-log.js';
-import {actorOf} from '../../event/event.model.js';
+import {actorOf} from '../../board/board-events.model.js';
+import {linkEnds} from '../../model/link-kind.model.js';
 import {Ticket} from '../../model/context.model.js';
 import {failed, isFail, Result, succeeded} from '../../model/result-types.js';
 import {getCmdState} from '../../state/cmd.state.js';
@@ -56,13 +57,8 @@ export const linkTicketCommand = async () => {
 		: linkChoiceWords().find(offered => offered.kind === undefined);
 	if (!choice) return failed(`No link kind "${word}"`);
 
-	const [from, to] =
-		choice.direction === 'out'
-			? [ticket.value.id, other.id]
-			: [other.id, ticket.value.id];
 	const changes = linkAddChanges({
-		issueId: from,
-		targetId: to,
+		...linkEnds(choice.direction, ticket.value.id, other.id),
 		kind: choice.kind,
 	});
 	if (isFail(changes)) return changes;
@@ -84,13 +80,8 @@ export const unlinkTicketCommand = async () => {
 
 	const changes: LinkChange[] = [];
 	for (const view of views) {
-		const [from, to] =
-			view.direction === 'out'
-				? [ticket.value.id, view.other.id]
-				: [view.other.id, ticket.value.id];
 		const removal = linkRemoveChanges({
-			issueId: from,
-			targetId: to,
+			...linkEnds(view.direction, ticket.value.id, view.other.id),
 			kind: view.kind,
 		});
 		if (isFail(removal)) return removal;

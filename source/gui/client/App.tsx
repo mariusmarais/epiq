@@ -70,7 +70,10 @@ import {moveIssue} from './lib/gui-move-issue';
 import {moveSwimlane} from './lib/gui-move-swimlane';
 import {DropTarget} from './lib/gui-result.model';
 import {deriveBoardStats} from '../../lib/stats/board-stats.js';
-import {CHILD_OF} from '../../lib/model/link-kind.model.js';
+import {
+	CHILD_OF,
+	NewIssueLinkRequest,
+} from '../../lib/model/link-kind.model.js';
 import {nodeRef} from '../../lib/utils/node-ref.js';
 import {issueMatchesText} from '../../lib/utils/text-match.js';
 import {commitTicketRefs} from '../../lib/utils/commit-ref.js';
@@ -1749,7 +1752,7 @@ export const App = () => {
 		parentId: string;
 		description?: string;
 		tagNames?: string[];
-		links?: Array<{targetId: string; kind?: string}>;
+		links?: NewIssueLinkRequest[];
 	}) => {
 		pendingCreateBoard.current = boardSlug;
 		send('issues:create', payload);

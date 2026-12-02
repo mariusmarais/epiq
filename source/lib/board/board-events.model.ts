@@ -12,6 +12,7 @@ import {
 	Tag,
 } from '../model/app-state.model.js';
 import {EmailLink} from '../model/email-link.js';
+import {TicketLink} from '../model/link-kind.model.js';
 import {AnyContext} from '../model/context.model.js';
 import {NavNode} from '../model/navigation-node.model.js';
 import {RepoEntry} from './board-repos.js';
@@ -191,13 +192,13 @@ export type AppEventMap = {
 
 	// No kind is See also: the field is left out, never null.
 	'add.issue.link': {
-		payload: PayloadBase & {target: string; kind?: string};
-		result: {target: string; kind?: string};
+		payload: PayloadBase & TicketLink;
+		result: TicketLink;
 	};
 
 	'remove.issue.link': {
-		payload: PayloadBase & {target: string; kind?: string};
-		result: {target: string; kind?: string};
+		payload: PayloadBase & TicketLink;
+		result: TicketLink;
 	};
 
 	'move.node': {

@@ -1,7 +1,8 @@
 import {MovePosition} from '../../../lib/board/board-events.model.js';
-
-// No kind is See also.
-type IssueLinkPayload = {issueId: string; targetId: string; kind?: string};
+import {
+	IssueLinkRequest,
+	NewIssueLinkRequest,
+} from '../../../lib/model/link-kind.model.js';
 
 export type GuiMessage =
 	| {type: 'state:get'}
@@ -14,7 +15,7 @@ export type GuiMessage =
 				parentId: string;
 				description?: string;
 				tagNames?: string[];
-				links?: Array<{targetId: string; kind?: string}>;
+				links?: NewIssueLinkRequest[];
 			};
 	  }
 	| {type: 'board:create'; payload: {title: string}}
@@ -53,8 +54,8 @@ export type GuiMessage =
 			type: 'issue:goal:set';
 			payload: {issueId: string; goal: string | null};
 	  }
-	| {type: 'issue:link:add'; payload: IssueLinkPayload}
-	| {type: 'issue:link:remove'; payload: IssueLinkPayload}
+	| {type: 'issue:link:add'; payload: IssueLinkRequest}
+	| {type: 'issue:link:remove'; payload: IssueLinkRequest}
 	| {type: 'goal:create'; payload: {name: string; issueId?: string}}
 	| {type: 'goal:rename'; payload: {goalId: string; name: string}}
 	| {type: 'goal:remove'; payload: {goalId: string}}

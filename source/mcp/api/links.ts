@@ -13,7 +13,6 @@ import {
 } from '../../lib/model/result-types.js';
 import {
 	childOfIssue,
-	issueBoardId,
 	isIssueBlocked,
 	linkProgress,
 	issueLinks,
@@ -22,6 +21,8 @@ import {
 	linkRemoveChanges,
 } from '../../lib/utils/issue-links.js';
 import {isTicketDone} from '../../lib/utils/lane-rules.js';
+import {issueBoardId} from '../../lib/utils/ticket-boards.js';
+import {IssueLinkRequest} from '../../lib/model/link-kind.model.js';
 import {nodeRef} from '../../lib/utils/node-ref.js';
 import {sanitizeInlineText} from '../../lib/utils/string.utils.js';
 import {nodeRepo} from '../../lib/repository/node-repo.js';
@@ -73,15 +74,11 @@ export const linkFields = (ticket: Ticket) => {
 	return {...(links.length > 0 && {links}), ...linkSummaryFields(ticket)};
 };
 
-type IssueLinkInput = ToolInput & {
-	issueId: string;
-	targetId: string;
-	kind?: string;
-};
+type IssueLinkInput = ToolInput & IssueLinkRequest;
 
 const writeLinkChanges = async (
 	input: IssueLinkInput,
-	changesOf: (request: IssueLinkInput) => Result<LinkChange[]>,
+	changesOf: (request: IssueLinkRequest) => Result<LinkChange[]>,
 	done: string,
 ) => {
 	const ready = await bootedWithActorAndState(input.repoRoot);

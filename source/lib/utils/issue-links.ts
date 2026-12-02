@@ -2,25 +2,25 @@
 // Every door asks here what a link change writes, or why it may not.
 
 import {AppEvent} from '../board/board-events.model.js';
-import {CLOSED_SWIMLANE_ID} from '../board/static-ids.js';
 import {isTicketNode, Ticket} from '../model/context.model.js';
 import {
 	BLOCKED_BY,
 	CHILD_OF,
+	compareLinkKinds,
+	IssueLinkRequest,
 	isLinkKindName,
 	LinkDirection,
-	linkGroupOrder,
 	linkKindOf,
 	linkLabel,
+	NewIssueLinkRequest,
 	sameLink,
 	storedLink,
+	TicketLink,
 } from '../model/link-kind.model.js';
-import {TicketLink} from '../model/navigation-node.model.js';
 import {failed, isFail, Result, succeeded} from '../model/result-types.js';
 import {getSafeState, isDeferringDerive} from '../state/state.js';
 import {isTicketDone} from './lane-rules.js';
 import {nodeRef} from './node-ref.js';
-import {boardsEverOnOf} from './ticket-boards.js';
 
 // No state, or one with no nodes yet, still answers: there are no links.
 const stateOrNone = () => {
@@ -72,11 +72,8 @@ export type IssueLinkView = {
 };
 
 const compareViews = (a: IssueLinkView, b: IssueLinkView): number => {
-	const [groupA, nameA] = linkGroupOrder(a.kind);
-	const [groupB, nameB] = linkGroupOrder(b.kind);
 	return (
-		groupA - groupB ||
-		nameA.localeCompare(nameB) ||
+		compareLinkKinds(a.kind, b.kind) ||
 		(a.direction === b.direction ? 0 : a.direction === 'out' ? -1 : 1) ||
 		a.other.id.localeCompare(b.other.id)
 	);
@@ -157,8 +154,8 @@ export const isIssueBlocked = (ticket: Ticket): boolean =>
 		return Boolean(blocker && !isTicketDone(blocker));
 	});
 
-/** Whether a link of this kind from source to target would close a circle of live links of it. */
-export const wouldCloseCycle = (
+// Whether a link of this kind from source to target would close a circle of live links of it.
+const wouldCloseCycle = (
 	kind: string,
 	source: string,
 	target: string,
@@ -179,50 +176,48 @@ export const wouldCloseCycle = (
 	return false;
 };
 
-const refusesCycles = (kind: string | undefined): kind is string => {
+/** Whether a link would close a circle its kind refuses: when written, or on replay too. */
+export const closesRefusedCycle = (
+	issueId: string,
+	{target, kind}: TicketLink,
+	on: 'write' | 'replay',
+): boolean => {
 	const cycles = linkKindOf(kind)?.cycles;
-	return cycles === 'refuse-live' || cycles === 'strict';
+	const refused =
+		cycles === 'strict' || (on === 'write' && cycles === 'refuse-live');
+	return (
+		refused && kind !== undefined && wouldCloseCycle(kind, issueId, target)
+	);
 };
 
-/** The board an issue reads as on: its own, or once closed the last it stood on. */
-export const issueBoardId = (ticket: Ticket): string | undefined => {
-	if (ticket.parentNodeId === CLOSED_SWIMLANE_ID) {
-		return boardsEverOnOf(ticket).at(-1);
-	}
-	const lane = ticket.parentNodeId
-		? stateOrNone()?.nodes?.[ticket.parentNodeId]
-		: undefined;
-	return lane?.parentNodeId ?? undefined;
-};
-
-export type LinkChange = Pick<
-	AppEvent<'add.issue.link' | 'remove.issue.link'>,
-	'action' | 'payload'
->;
-
-type LinkRequest = {issueId: string; targetId: string; kind?: string};
-
-// Why a link to this target may not be made, or null when it may.
-const targetRefusal = ({
-	issueId,
-	targetId,
+/** Why an issue may not hold a link to this target, or null: one being made too. */
+export const linkTargetRefusal = ({
+	target,
 	kind,
-}: LinkRequest): string | null => {
-	if (targetId === issueId) return 'An issue cannot link to itself';
-	if (!liveTicket(targetId)) return 'Linked issue not found';
+}: TicketLink): string | null => {
+	if (!liveTicket(target)) return 'Linked issue not found';
 	if (kind !== undefined && !isLinkKindName(kind)) {
 		return `"${kind}" is not a link kind: use lowercase words joined by hyphens`;
 	}
 	return null;
 };
 
-// Why a link between these two may not change, or null when it may.
-const refusal = (request: LinkRequest): string | null => {
-	const issue = liveTicket(request.issueId);
+/** Why an issue may not gain or lose this link, or null: asked by every door and by replay. */
+export const linkRefusal = (
+	issueId: string,
+	link: TicketLink,
+): string | null => {
+	const issue = liveTicket(issueId);
 	if (!issue) return 'Issue not found';
 	if (issue.readonly) return 'Issue is readonly';
-	return targetRefusal(request);
+	if (link.target === issueId) return 'An issue cannot link to itself';
+	return linkTargetRefusal(link);
 };
+
+export type LinkChange = Pick<
+	AppEvent<'add.issue.link' | 'remove.issue.link'>,
+	'action' | 'payload'
+>;
 
 // See also reads the same from either end; every kind, known or not, has a direction.
 const isSymmetric = (kind: string | undefined) => kind === undefined;
@@ -244,16 +239,20 @@ const change = (
  * The events that link an issue to a target, none when it already is, or why
  * it may not be. A symmetric link stored either way counts as there.
  */
-export const linkAddChanges = (request: LinkRequest): Result<LinkChange[]> => {
-	const refused = refusal(request);
+export const linkAddChanges = ({
+	issueId,
+	targetId,
+	kind,
+}: IssueLinkRequest): Result<LinkChange[]> => {
+	const link = {target: targetId, kind};
+	const refused = linkRefusal(issueId, link);
 	if (refused) return failed(refused);
 
-	const {issueId, targetId, kind} = request;
 	const there =
-		stored(issueId, {target: targetId, kind}) ||
+		stored(issueId, link) ||
 		(isSymmetric(kind) && stored(targetId, {target: issueId, kind}));
 	if (there) return succeeded('No changes made', []);
-	if (refusesCycles(kind) && wouldCloseCycle(kind, issueId, targetId)) {
+	if (closesRefusedCycle(issueId, link, 'write')) {
 		return failed(
 			`${linkLabel(kind, 'out')} ${nodeRef(
 				targetId,
@@ -271,7 +270,7 @@ export const linkAddChanges = (request: LinkRequest): Result<LinkChange[]> => {
 
 	return succeeded('Link', [
 		...replaced.map(held => change('remove.issue.link', issueId, held)),
-		change('add.issue.link', issueId, {target: targetId, kind}),
+		change('add.issue.link', issueId, link),
 	]);
 };
 
@@ -279,18 +278,18 @@ export const linkAddChanges = (request: LinkRequest): Result<LinkChange[]> => {
  * The events that unlink an issue from a target: a symmetric link whichever
  * way it is stored, a directional one only as named.
  */
-export const linkRemoveChanges = (
-	request: LinkRequest,
-): Result<LinkChange[]> => {
-	const refused = refusal(request);
+export const linkRemoveChanges = ({
+	issueId,
+	targetId,
+	kind,
+}: IssueLinkRequest): Result<LinkChange[]> => {
+	const link = {target: targetId, kind};
+	const refused = linkRefusal(issueId, link);
 	if (refused) return failed(refused);
 
-	const {issueId, targetId, kind} = request;
 	const changes: LinkChange[] = [];
-	if (stored(issueId, {target: targetId, kind})) {
-		changes.push(
-			change('remove.issue.link', issueId, {target: targetId, kind}),
-		);
+	if (stored(issueId, link)) {
+		changes.push(change('remove.issue.link', issueId, link));
 	}
 	if (isSymmetric(kind) && stored(targetId, {target: issueId, kind})) {
 		const target = liveTicket(targetId)!;
@@ -314,16 +313,15 @@ export const linkRemoveChanges = (
 
 /**
  * The links an issue being made may be given, each once, or why one may not:
- * checked before anything is written. `link.target` is never the new issue.
+ * checked before anything is written. None names the new issue.
  */
-export const newIssueLinks = (links: TicketLink[]): Result<TicketLink[]> => {
+export const newIssueLinks = (
+	requests: NewIssueLinkRequest[],
+): Result<TicketLink[]> => {
 	const kept: TicketLink[] = [];
-	for (const link of links) {
-		const refused = targetRefusal({
-			issueId: '',
-			targetId: link.target,
-			kind: link.kind,
-		});
+	for (const {targetId, kind} of requests) {
+		const link = {target: targetId, kind};
+		const refused = linkTargetRefusal(link);
 		if (refused) return failed(refused);
 		if (kept.some(held => sameLink(held, link))) continue;
 		if (
@@ -346,11 +344,7 @@ export const linkEventText = ({
 	id,
 	target,
 	kind,
-}: {
-	id: string;
-	target: string;
-	kind?: string;
-}): string =>
+}: TicketLink & {id: string}): string =>
 	kind === undefined
 		? `${nodeRef(id)} ↔ ${nodeRef(target)}`
 		: `${nodeRef(id)} → ${nodeRef(target)} (${linkLabel(kind, 'out')})`;

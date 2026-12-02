@@ -87,6 +87,7 @@ import {findWritableIssue, findWritableSwimlane} from './node-targets.js';
 import {goalFields} from './goals.js';
 import {briefLinkFields, linkFields, linkSummaryFields} from './links.js';
 import {linkAdded, newIssueLinks} from '../../lib/utils/issue-links.js';
+import {NewIssueLinkRequest} from '../../lib/model/link-kind.model.js';
 
 type MoveIssueInput = ToolInput &
 	IssueTargets & {
@@ -110,7 +111,7 @@ type CreateIssueInput = ToolInput & {
 	description?: string;
 	tagNames?: string[];
 	assigneeNames?: string[];
-	links?: Array<{targetId: string; kind?: string}>;
+	links?: NewIssueLinkRequest[];
 };
 
 type CloseIssueInput = ToolInput & IssueTargets;
@@ -319,9 +320,7 @@ export const createIssue = async (input: CreateIssueInput) => {
 		return failed(`Cannot add more than ${MAX_LINKS_PER_CREATE} links at once`);
 	}
 
-	const links = newIssueLinks(
-		(input.links ?? []).map(({targetId, kind}) => ({target: targetId, kind})),
-	);
+	const links = newIssueLinks(input.links ?? []);
 	if (isFail(links)) return links;
 
 	const laneResult = findWritableSwimlane(input.parentId);

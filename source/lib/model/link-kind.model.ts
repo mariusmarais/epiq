@@ -1,6 +1,5 @@
-// The kinds a link between issues can carry. Plain data, so the browser reads
-// the same names the log is written with. No kind is See also; a kind this
-// build does not know is kept and shown by its raw name.
+// The kinds a link between issues can carry, as plain data the browser reads too.
+// No kind is See also; one this build does not know shows by its raw name.
 
 export type LinkKind = {
 	/** What the issue linked from shows. */
@@ -11,11 +10,8 @@ export type LinkKind = {
 	order: number;
 	/** What a picker offers for the linked-to end, when not `inverse`. */
 	inverseChoice?: string;
-	/**
-	 * Whether its links may run in a circle. `refuse-live`: one that would is
-	 * refused when written, and kept on replay; `strict`: refused, and skipped
-	 * on replay. Absent is allowed.
-	 */
+	/** Whether its links may run in a circle: `refuse-live` refuses one when written,
+	 * `strict` on replay too. Absent is allowed. */
 	cycles?: 'allowed' | 'refuse-live' | 'strict';
 	/** An issue holds one link of the kind: a later one replaces it. */
 	exclusive?: boolean;
@@ -73,14 +69,21 @@ export const linkLabel = (
 	return direction === 'out' ? kind : `← ${kind}`;
 };
 
-/**
- * Where a link's group stands: known kinds by their order, then See also, then
- * unknown kinds by name.
- */
-export const linkGroupOrder = (kind: string | undefined): [number, string] => {
-	if (!kind) return [1, ''];
+// Known kinds by their order, then See also, then unknown kinds by name.
+const groupRank = (kind: string | undefined): [number, number, string] => {
+	if (!kind) return [1, 0, ''];
 	const known = linkKindOf(kind);
-	return known ? [0, String(known.order).padStart(6, '0')] : [2, kind];
+	return known ? [0, known.order, ''] : [2, 0, kind];
+};
+
+/** Which of two kinds' groups stands first in a Links section. */
+export const compareLinkKinds = (
+	a: string | undefined,
+	b: string | undefined,
+): number => {
+	const [groupA, orderA, nameA] = groupRank(a);
+	const [groupB, orderB, nameB] = groupRank(b);
+	return groupA - groupB || orderA - orderB || nameA.localeCompare(nameB);
 };
 
 /** A choice a picker offers: the kind and which end the picked issue is on. */
@@ -105,12 +108,33 @@ export const linkKindChoices = (): LinkKindChoice[] => [
 	{direction: 'out', label: SEE_ALSO},
 ];
 
-type Link = {target: string; kind?: string};
+/** A link as an issue holds it: what it links to, and how. */
+export type TicketLink = {target: string; kind?: string};
+
+/** A link asked for between two issues, by id; no kind is See also. */
+export type IssueLinkRequest = {
+	issueId: string;
+	targetId: string;
+	kind?: string;
+};
+
+/** A link asked for on an issue being made. */
+export type NewIssueLinkRequest = Omit<IssueLinkRequest, 'issueId'>;
+
+/** The issue a link is stored on and the one it names, from one end's view of it. */
+export const linkEnds = (
+	direction: LinkDirection,
+	self: string,
+	other: string,
+): Pick<IssueLinkRequest, 'issueId' | 'targetId'> =>
+	direction === 'out'
+		? {issueId: self, targetId: other}
+		: {issueId: other, targetId: self};
 
 /** Whether two links are one: the same target and kind. */
-export const sameLink = (a: Link, b: Link): boolean =>
+export const sameLink = (a: TicketLink, b: TicketLink): boolean =>
 	a.target === b.target && (a.kind ?? '') === (b.kind ?? '');
 
 /** A link as stored: no kind is left out, never kept as undefined. */
-export const storedLink = ({target, kind}: Link): Link =>
+export const storedLink = ({target, kind}: TicketLink): TicketLink =>
 	kind === undefined ? {target} : {target, kind};
