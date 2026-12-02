@@ -436,7 +436,7 @@ describe('the GUI command registry', () => {
 
 		it('offers every other ticket, then the kinds, and links the pick', () => {
 			const linking = context({tickets});
-			const link = find('gui:link');
+			const link = find('link');
 
 			const offered = link.getArguments?.(linking);
 			expect(offered?.map(one => one.title)).toEqual(['Related']);
@@ -475,7 +475,7 @@ describe('the GUI command registry', () => {
 					],
 				}),
 			});
-			const unlink = find('gui:unlink');
+			const unlink = find('unlink');
 
 			const offered = unlink.getArguments?.(linked);
 			expect(offered?.map(one => one.hint)).toEqual([
@@ -500,7 +500,7 @@ describe('the GUI command registry', () => {
 		});
 
 		it('says so when the ticket has no links to remove', () => {
-			expect(find('gui:unlink').unavailable(context())).toBe(
+			expect(find('unlink').unavailable(context())).toBe(
 				'This ticket has no links',
 			);
 		});

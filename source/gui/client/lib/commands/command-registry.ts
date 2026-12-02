@@ -214,7 +214,7 @@ export const buildCommandRegistry = (): GuiCommand[] => [
 		},
 	},
 	{
-		id: 'gui:link',
+		id: 'link',
 		title: 'Link issue…',
 		group: 'Ticket',
 		keywords: ['link', 'relate', 'see also', 'reference'],
@@ -245,7 +245,7 @@ export const buildCommandRegistry = (): GuiCommand[] => [
 		},
 	},
 	{
-		id: 'gui:unlink',
+		id: 'unlink',
 		title: 'Remove link…',
 		group: 'Ticket',
 		keywords: ['unlink', 'link', 'relate', 'see also'],
