@@ -1,4 +1,5 @@
 import type {LaneRule} from '../../../lib/model/lane-rule.model.js';
+import type {LinkDirection} from '../../../lib/model/link-kind.model.js';
 
 export type GuiTag = {id: string; name: string; color: string};
 export type GuiUser = {id: string; name: string; color: string};
@@ -49,8 +50,23 @@ export type GuiIssue = {
 	assignees: GuiUser[];
 	/** The goal it belongs to, as it reads now. */
 	goal?: GuiGoalRef;
+	/** Its links from both ends, deleted issues left out; absent when none. */
+	links?: GuiIssueLink[];
 	/** Every board it has lived on, this one included. */
 	boardIds: string[];
+};
+
+/** One end's view of a link: each carries its own ref, title and state. */
+export type GuiIssueLink = {
+	id: string;
+	ref: string;
+	title: string;
+	// No kind is See also.
+	kind?: string;
+	direction: LinkDirection;
+	boardId?: string;
+	board?: string;
+	done: boolean;
 };
 
 export type GuiGoalRef = {id: string; name: string; color: string};

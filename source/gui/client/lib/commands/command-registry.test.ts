@@ -12,6 +12,8 @@ const handlers = (): CommandHandlers => ({
 	addIssueTag: vi.fn(),
 	removeIssueTag: vi.fn(),
 	setIssueGoal: vi.fn(),
+	addIssueLink: vi.fn(),
+	removeIssueLink: vi.fn(),
 	manageGoals: vi.fn(),
 	addIssueAssignee: vi.fn(),
 	removeIssueAssignee: vi.fn(),
@@ -411,6 +413,96 @@ describe('the GUI command registry', () => {
 			find(CmdKeywords.TAG).run(bare);
 
 			expect(bare.handlers.addIssueTag).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('links', () => {
+		const tickets = [
+			{
+				id: 'issue-1',
+				ref: 'ABC1234',
+				title: 'A ticket',
+				boardTitle: 'Default',
+				boardRef: 'DEF1234',
+			},
+			{
+				id: 'i2',
+				ref: 'BBB2222',
+				title: 'Related',
+				boardTitle: 'Other',
+				boardRef: 'OTH5678',
+			},
+		];
+
+		it('offers every other ticket, then the kinds, and links the pick', () => {
+			const linking = context({tickets});
+			const link = find('gui:link');
+
+			const offered = link.getArguments?.(linking);
+			expect(offered?.map(one => one.title)).toEqual(['Related']);
+			expect(offered?.[0]?.keywords).toEqual(['BBB2222']);
+
+			const kinds = link.nextArguments?.(linking, offered![0]!);
+			expect(kinds?.map(kind => kind.title)).toEqual(['See also']);
+
+			link.run(linking, offered![0]!, kinds![0]!);
+			expect(linking.handlers.addIssueLink).toHaveBeenCalledWith(
+				'issue-1',
+				'i2',
+				undefined,
+			);
+		});
+
+		it("offers the ticket's links to remove, from whichever end made each", () => {
+			const linked = context({
+				issue: issue({
+					links: [
+						{
+							id: 'i2',
+							ref: 'BBB2222',
+							title: 'Related',
+							direction: 'out',
+							done: false,
+						},
+						{
+							id: 'i3',
+							ref: 'CCC3333',
+							title: 'Original',
+							kind: 'duplicates',
+							direction: 'in',
+							done: true,
+						},
+					],
+				}),
+			});
+			const unlink = find('gui:unlink');
+
+			const offered = unlink.getArguments?.(linked);
+			expect(offered?.map(one => one.hint)).toEqual([
+				'See also · BBB2222',
+				'← duplicates · CCC3333',
+			]);
+
+			unlink.run(linked, offered![0]!);
+			expect(linked.handlers.removeIssueLink).toHaveBeenCalledWith(
+				'issue-1',
+				'i2',
+				undefined,
+			);
+
+			// Made by the other end, so removed as it was made.
+			unlink.run(linked, offered![1]!);
+			expect(linked.handlers.removeIssueLink).toHaveBeenCalledWith(
+				'i3',
+				'issue-1',
+				'duplicates',
+			);
+		});
+
+		it('says so when the ticket has no links to remove', () => {
+			expect(find('gui:unlink').unavailable(context())).toBe(
+				'This ticket has no links',
+			);
 		});
 	});
 

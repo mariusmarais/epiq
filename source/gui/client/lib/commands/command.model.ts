@@ -54,6 +54,9 @@ export type CommandHandlers = {
 	removeIssueTag: (issueId: string, tagId: string) => void;
 	// A goal's id, or the name of one to find or make; null takes it out.
 	setIssueGoal: (issueId: string, goal: string | null) => void;
+	// No kind is See also.
+	addIssueLink: (issueId: string, targetId: string, kind?: string) => void;
+	removeIssueLink: (issueId: string, targetId: string, kind?: string) => void;
 	manageGoals: () => void;
 	addIssueAssignee: (issueId: string, assigneeId: string) => void;
 	removeIssueAssignee: (issueId: string, assigneeId: string) => void;
@@ -88,5 +91,14 @@ export type GuiCommand = {
 	// For an argument that need not exist yet, like a new tag. Null where the
 	// query is not usable.
 	freeTextArgument?: (query: string) => CommandArgument | null;
-	run: (context: CommandContext, argument?: CommandArgument) => void;
+	// A third step, over what the second picked: a link's kind after its ticket.
+	nextArguments?: (
+		context: CommandContext,
+		argument: CommandArgument,
+	) => CommandArgument[];
+	run: (
+		context: CommandContext,
+		argument?: CommandArgument,
+		next?: CommandArgument,
+	) => void;
 };

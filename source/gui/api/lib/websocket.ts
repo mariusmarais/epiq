@@ -8,6 +8,8 @@ import {
 	addIssueComment,
 	addIssueTag,
 	setIssueGoal,
+	addIssueLink,
+	removeIssueLink,
 	createGoal,
 	renameGoal,
 	removeGoal,
@@ -842,6 +844,26 @@ export const setupWebsocket = (
 						onStateChanged,
 						'issue:goal:set:result',
 						await setIssueGoal({repoRoot, ...message.payload}),
+					);
+				}
+
+				if (type === 'issue:link:add') {
+					return sendMutationResult(
+						socket,
+						repoRoot,
+						onStateChanged,
+						'issue:link:add:result',
+						await addIssueLink({repoRoot, ...message.payload}),
+					);
+				}
+
+				if (type === 'issue:link:remove') {
+					return sendMutationResult(
+						socket,
+						repoRoot,
+						onStateChanged,
+						'issue:link:remove:result',
+						await removeIssueLink({repoRoot, ...message.payload}),
 					);
 				}
 

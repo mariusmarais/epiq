@@ -9,9 +9,17 @@ import {
 } from '../lib/commands/command.model';
 import {CommandPaletteRow} from './CommandPaletteRow';
 
-// The second step of a two-stage command. Held, so a board update can't swap
-// the list mid-choice.
-type ArgumentStep = {command: GuiCommand; options: CommandArgument[]};
+// The second step of a command, or its third over what the second picked.
+// Held, so a board update can't swap the list mid-choice.
+type ArgumentStep = {
+	command: GuiCommand;
+	options: CommandArgument[];
+	picked?: CommandArgument;
+	// The step this one was picked from, which Escape returns to.
+	back?: ArgumentStep;
+};
+
+const stepBack = (step: ArgumentStep): ArgumentStep | null => step.back ?? null;
 
 const MAX_ROWS = 8;
 
@@ -96,7 +104,23 @@ export const CommandPalette = ({
 		if (!match) return;
 
 		if (step) {
-			step.command.run(context, match.item as CommandArgument);
+			const argument = match.item as CommandArgument;
+			const next = step.picked
+				? undefined
+				: step.command.nextArguments?.(context, argument);
+			if (next) {
+				setStep({
+					command: step.command,
+					options: next,
+					picked: argument,
+					back: step,
+				});
+				setQuery('');
+				return;
+			}
+
+			if (step.picked) step.command.run(context, step.picked, argument);
+			else step.command.run(context, argument);
 			onRun(step.command);
 			onClose();
 			return;
@@ -124,7 +148,7 @@ export const CommandPalette = ({
 			event.preventDefault();
 			// Out of the argument list first, out of the palette second — Escape
 			// undoes one step at a time.
-			return step ? setStep(null) : onClose();
+			return step ? setStep(stepBack(step)) : onClose();
 		}
 
 		if (event.key === 'ArrowDown' || (event.key === 'n' && event.ctrlKey)) {
@@ -146,7 +170,7 @@ export const CommandPalette = ({
 		// is where a reader's finger already is.
 		if (event.key === 'Backspace' && step && query === '') {
 			event.preventDefault();
-			return setStep(null);
+			return setStep(stepBack(step));
 		}
 	};
 
@@ -200,7 +224,9 @@ export const CommandPalette = ({
 								flexShrink: 0,
 							}}
 						>
-							{step.command.title}
+							{step.picked
+								? `${step.command.title} ${step.picked.title}`
+								: step.command.title}
 						</span>
 					)}
 
