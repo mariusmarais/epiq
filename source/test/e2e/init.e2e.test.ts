@@ -156,7 +156,7 @@ describe('TUI e2e', () => {
 				expect(detailOutput).toContain('important');
 				expect(detailOutput).toContain('History ››');
 
-				tui.input(ARROW_DOWN, ARROW_DOWN, ARROW_DOWN, ENTER);
+				tui.input(ARROW_DOWN, ARROW_DOWN, ARROW_DOWN, ARROW_DOWN, ENTER);
 
 				await tui.waitFor('Event log');
 				const logOutput = await tui.waitFor(

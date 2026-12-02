@@ -29,17 +29,20 @@ const MENU_BLOCK_LEAD_ROWS = 1;
 
 /**
  * Rows of text the box can draw; one too many lands on the bottom border.
- * `fieldCount` counts spaced fields, `menuCount` the `››` rows.
+ * `fieldCount` counts spaced fields, `menuCount` the `››` rows, `extraRows`
+ * the lines a field takes past its first.
  */
 export const inlineEditorRowCount = (
 	height: number,
 	fieldCount = 0,
 	menuCount = 0,
+	extraRows = 0,
 ): number =>
 	Math.max(
 		1,
 		height -
 			CHROME_ROWS -
 			FIELD_ROWS * fieldCount -
+			extraRows -
 			(menuCount > 0 ? MENU_BLOCK_LEAD_ROWS + menuCount : 0),
 	);

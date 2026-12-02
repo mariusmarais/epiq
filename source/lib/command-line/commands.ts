@@ -28,6 +28,10 @@ import {
 	goalTicketCommand,
 	ungoalTicketCommand,
 } from './commands/goal-ticket.cmd.js';
+import {
+	linkTicketCommand,
+	unlinkTicketCommand,
+} from './commands/link-ticket.cmd.js';
 import {ruleLaneCommand, unruleLaneCommand} from './commands/lane-rule.cmd.js';
 import {assignUserCommand} from './commands/assign-user.cmd.js';
 import {unassignUserCommand} from './commands/unassign-user.cmd.js';
@@ -185,6 +189,20 @@ export const commands: CommandLineActionEntry[] = [
 		description: 'Take the selected issue out of its goal',
 		mode: Mode.COMMAND_LINE,
 		action: ungoalTicketCommand,
+		onSuccess: () => patchState({mode: Mode.DEFAULT}),
+	},
+	{
+		intent: CmdIntent.LinkTicket,
+		description: 'Link the selected issue to another, by ref',
+		mode: Mode.COMMAND_LINE,
+		action: linkTicketCommand,
+		onSuccess: () => patchState({mode: Mode.DEFAULT}),
+	},
+	{
+		intent: CmdIntent.UnlinkTicket,
+		description: 'Remove a link from the selected issue',
+		mode: Mode.COMMAND_LINE,
+		action: unlinkTicketCommand,
 		onSuccess: () => patchState({mode: Mode.DEFAULT}),
 	},
 	{

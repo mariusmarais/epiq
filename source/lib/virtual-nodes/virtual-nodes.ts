@@ -27,6 +27,8 @@ const getAssigneesNodeId = (ticketId: string) =>
 
 const getTagsNodeId = (ticketId: string) => virtualNodeId(ticketId, 'tags');
 
+const getLinksNodeId = (ticketId: string) => virtualNodeId(ticketId, 'links');
+
 const getLogNodeId = (ticketId: string) => virtualNodeId(ticketId, 'history');
 
 const getDiffNodeId = (ticketId: string) => virtualNodeId(ticketId, 'diff');
@@ -162,12 +164,13 @@ export const createOrUpdateVirtualFieldList = ({
 	return succeeded('Virtual field list updated', undefined);
 };
 
-// The seven field rows' ranks, the same for every ticket, so derived once,
+// The eight field rows' ranks, the same for every ticket, so derived once,
 // lazily: `bigIntToHex` returns a Result a module body can't report.
 type VirtualFieldRanks = {
 	description: string;
 	assignees: string;
 	tags: string;
+	links: string;
 	comments: string;
 	attachments: string;
 	log: string;
@@ -184,6 +187,7 @@ const getVirtualFieldRanks = (): Result<VirtualFieldRanks> => {
 	const descriptionRank = bigIntToHex(MAX_RANK / 4n);
 	const assigneesRank = bigIntToHex(MAX_RANK / 2n);
 	const tagsRank = bigIntToHex((MAX_RANK * 3n) / 4n);
+	const linksRank = bigIntToHex((MAX_RANK * 25n) / 32n);
 	const commentsRank = bigIntToHex((MAX_RANK * 7n) / 8n);
 	const attachmentsRank = bigIntToHex((MAX_RANK * 15n) / 16n);
 	const logRank = bigIntToHex((MAX_RANK * 13n) / 16n);
@@ -192,6 +196,7 @@ const getVirtualFieldRanks = (): Result<VirtualFieldRanks> => {
 	if (isFail(descriptionRank)) return descriptionRank;
 	if (isFail(assigneesRank)) return assigneesRank;
 	if (isFail(tagsRank)) return tagsRank;
+	if (isFail(linksRank)) return linksRank;
 	if (isFail(commentsRank)) return commentsRank;
 	if (isFail(attachmentsRank)) return attachmentsRank;
 	if (isFail(logRank)) return logRank;
@@ -201,6 +206,7 @@ const getVirtualFieldRanks = (): Result<VirtualFieldRanks> => {
 		description: descriptionRank.value,
 		assignees: assigneesRank.value,
 		tags: tagsRank.value,
+		links: linksRank.value,
 		comments: commentsRank.value,
 		attachments: attachmentsRank.value,
 		log: logRank.value,
@@ -245,6 +251,15 @@ export const materializeTicketVirtualNodes = (
 		readonly: true,
 	});
 	if (isFail(tagsResult)) return tagsResult;
+
+	const linksResult = createOrUpdateVirtualFieldList({
+		id: getLinksNodeId(node.id),
+		name: FieldNames.LINKS,
+		parentNodeId: node.id,
+		rank: ranks.links,
+		readonly: true,
+	});
+	if (isFail(linksResult)) return linksResult;
 
 	const commentsResult = createOrUpdateVirtualField({
 		id: getCommentsNodeId(node.id),
