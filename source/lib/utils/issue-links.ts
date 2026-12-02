@@ -5,9 +5,11 @@ import {AppEvent} from '../board/board-events.model.js';
 import {CLOSED_SWIMLANE_ID} from '../board/static-ids.js';
 import {isTicketNode, Ticket} from '../model/context.model.js';
 import {
+	BLOCKED_BY,
 	isLinkKindName,
 	LinkDirection,
 	linkGroupOrder,
+	linkKindOf,
 	linkLabel,
 	sameLink,
 	storedLink,
@@ -15,6 +17,7 @@ import {
 import {TicketLink} from '../model/navigation-node.model.js';
 import {failed, isFail, Result, succeeded} from '../model/result-types.js';
 import {getSafeState, isDeferringDerive} from '../state/state.js';
+import {isTicketDone} from './lane-rules.js';
 import {nodeRef} from './node-ref.js';
 import {boardsEverOnOf} from './ticket-boards.js';
 
@@ -111,6 +114,41 @@ export const issueLinks = (ticket: Ticket): IssueLinkView[] => {
 	return views.sort(compareViews);
 };
 
+/** Whether an issue waits on another: any live blocker not yet done. */
+export const isIssueBlocked = (ticket: Ticket): boolean =>
+	linksFrom(ticket).some(({target, kind}) => {
+		if (kind !== BLOCKED_BY) return false;
+		const blocker = liveTicket(target);
+		return Boolean(blocker && !isTicketDone(blocker));
+	});
+
+/** Whether a link of this kind from source to target would close a circle of live links of it. */
+export const wouldCloseCycle = (
+	kind: string,
+	source: string,
+	target: string,
+): boolean => {
+	const seen = new Set<string>();
+	const pending = [target];
+	while (pending.length > 0) {
+		const id = pending.pop()!;
+		if (id === source) return true;
+		if (seen.has(id)) continue;
+		seen.add(id);
+		const ticket = liveTicket(id);
+		if (!ticket) continue;
+		for (const link of linksFrom(ticket)) {
+			if (link.kind === kind) pending.push(link.target);
+		}
+	}
+	return false;
+};
+
+const refusesCycles = (kind: string | undefined): kind is string => {
+	const cycles = linkKindOf(kind)?.cycles;
+	return cycles === 'refuse-live' || cycles === 'strict';
+};
+
 /** The board an issue reads as on: its own, or once closed the last it stood on. */
 export const issueBoardId = (ticket: Ticket): string | undefined => {
 	if (ticket.parentNodeId === CLOSED_SWIMLANE_ID) {
@@ -180,6 +218,13 @@ export const linkAddChanges = (request: LinkRequest): Result<LinkChange[]> => {
 		stored(issueId, {target: targetId, kind}) ||
 		(isSymmetric(kind) && stored(targetId, {target: issueId, kind}));
 	if (there) return succeeded('No changes made', []);
+	if (refusesCycles(kind) && wouldCloseCycle(kind, issueId, targetId)) {
+		return failed(
+			`${linkLabel(kind, 'out')} ${nodeRef(
+				targetId,
+			)} would close a cycle: it already leads back to ${nodeRef(issueId)}`,
+		);
+	}
 
 	return succeeded('Link', [
 		change('add.issue.link', issueId, {target: targetId, kind}),

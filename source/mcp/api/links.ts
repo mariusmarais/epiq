@@ -13,6 +13,7 @@ import {
 } from '../../lib/model/result-types.js';
 import {
 	issueBoardId,
+	isIssueBlocked,
 	issueLinks,
 	LinkChange,
 	linkAddChanges,
@@ -42,10 +43,14 @@ export const apiIssueLinks = (ticket: Ticket): ApiIssueLink[] =>
 		};
 	});
 
-/** What a ticket carries about its links, for every projection of it. */
+/** Whether a ticket waits on a blocker, for every projection of it: absent when not. */
+export const blockedFields = (ticket: Ticket): {blocked?: true} =>
+	isIssueBlocked(ticket) ? {blocked: true} : {};
+
+/** What a ticket carries about its links, for every full projection of it. */
 export const linkFields = (ticket: Ticket) => {
 	const links = apiIssueLinks(ticket);
-	return links.length > 0 ? {links} : {};
+	return {...(links.length > 0 && {links}), ...blockedFields(ticket)};
 };
 
 type IssueLinkInput = ToolInput & {

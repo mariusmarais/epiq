@@ -52,6 +52,8 @@ export type GuiIssue = {
 	goal?: GuiGoalRef;
 	/** Its links from both ends, deleted issues left out; absent when none. */
 	links?: GuiIssueLink[];
+	/** Set while any blocker it is linked to is not done. */
+	blocked?: true;
 	/** Every board it has lived on, this one included. */
 	boardIds: string[];
 };

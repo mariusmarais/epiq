@@ -443,13 +443,40 @@ describe('the GUI command registry', () => {
 			expect(offered?.[0]?.keywords).toEqual(['BBB2222']);
 
 			const kinds = link.nextArguments?.(linking, offered![0]!);
-			expect(kinds?.map(kind => kind.title)).toEqual(['See also']);
+			expect(kinds?.map(kind => kind.title)).toEqual([
+				'Blocked by',
+				'Blocks',
+				'See also',
+			]);
 
-			link.run(linking, offered![0]!, kinds![0]!);
+			link.run(linking, offered![0]!, kinds![2]!);
 			expect(linking.handlers.addIssueLink).toHaveBeenCalledWith(
 				'issue-1',
 				'i2',
 				undefined,
+			);
+		});
+
+		it('links Blocks as the picked ticket blocked by this one', () => {
+			const linking = context({tickets});
+			const link = find('link');
+			const [picked] = link.getArguments!(linking);
+			const kinds = link.nextArguments!(linking, picked!);
+
+			link.run(linking, picked!, kinds[0]!);
+			link.run(linking, picked!, kinds[1]!);
+
+			expect(linking.handlers.addIssueLink).toHaveBeenNthCalledWith(
+				1,
+				'issue-1',
+				'i2',
+				'blocked-by',
+			);
+			expect(linking.handlers.addIssueLink).toHaveBeenNthCalledWith(
+				2,
+				'i2',
+				'issue-1',
+				'blocked-by',
 			);
 		});
 

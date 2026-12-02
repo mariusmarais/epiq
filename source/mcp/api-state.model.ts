@@ -41,6 +41,8 @@ export type ApiIssue = {
 	goal?: ApiGoalRef;
 	/** Its links from both ends, deleted issues left out; absent when none. */
 	links?: ApiIssueLink[];
+	/** Set while any blocker it is linked to is not done. */
+	blocked?: true;
 	parentNodeId: string;
 	isClosed: boolean;
 	/**
@@ -110,6 +112,7 @@ export type ApiIssueBrief = {
 	tags: string[];
 	assignees: string[];
 	goal?: ApiGoalRef;
+	blocked?: true;
 };
 
 export type ApiSwimlane = {

@@ -9,9 +9,23 @@ export type LinkKind = {
 	inverse: string;
 	/** Where its links stand in a Links section, lowest first, ahead of See also. */
 	order: number;
+	/**
+	 * Whether its links may run in a circle. `refuse-live`: one that would is
+	 * refused when written, and kept on replay. Absent is allowed.
+	 */
+	cycles?: 'allowed' | 'refuse-live' | 'strict';
 };
 
-export const LINK_KINDS: Readonly<Record<string, LinkKind>> = {};
+export const BLOCKED_BY = 'blocked-by';
+
+export const LINK_KINDS: Readonly<Record<string, LinkKind>> = {
+	[BLOCKED_BY]: {
+		forward: 'Blocked by',
+		inverse: 'Blocks',
+		order: 10,
+		cycles: 'refuse-live',
+	},
+};
 
 export const SEE_ALSO = 'See also';
 
