@@ -189,6 +189,17 @@ export type AppEventMap = {
 		result: {goal: string};
 	};
 
+	// No kind is See also: the field is left out, never null.
+	'add.issue.link': {
+		payload: PayloadBase & {target: string; kind?: string};
+		result: {target: string; kind?: string};
+	};
+
+	'remove.issue.link': {
+		payload: PayloadBase & {target: string; kind?: string};
+		result: {target: string; kind?: string};
+	};
+
 	'move.node': {
 		payload: PayloadBase & Position;
 		result: NavNode<AnyContext>;
@@ -389,6 +400,8 @@ export const EVENT_ACTIONS = [
 	'remove.issue.tag',
 	'add.issue.goal',
 	'remove.issue.goal',
+	'add.issue.link',
+	'remove.issue.link',
 	'move.node',
 	'edit.description',
 	'add.swimlane.rule',

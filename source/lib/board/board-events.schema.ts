@@ -73,6 +73,17 @@ const EventPayloadSchemas: Record<EventAction, z.ZodType> = {
 	'remove.issue.tag': z.looseObject({id, tag: id}),
 	'add.issue.goal': z.looseObject({id, goal: id}),
 	'remove.issue.goal': z.looseObject({id, goal: id}),
+	// The kind is checked by the handler: bounded, not listed.
+	'add.issue.link': z.looseObject({
+		id,
+		target: id,
+		kind: z.string().optional(),
+	}),
+	'remove.issue.link': z.looseObject({
+		id,
+		target: id,
+		kind: z.string().optional(),
+	}),
 
 	// `author` is unconstrained, though typed: logs exist with attachments lacking one.
 	'add.issue.comment': z.looseObject({id, issue: id, md: z.string()}),

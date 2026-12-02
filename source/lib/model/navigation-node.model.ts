@@ -11,7 +11,11 @@ export type TicketProps = {
 	tags?: string[];
 	// The goals this ticket belongs to, as joined.
 	goals?: string[];
+	// The issues this one links to, as linked; links to it are derived.
+	links?: TicketLink[];
 };
+
+export type TicketLink = {target: string; kind?: string};
 
 export type BoardProps = {
 	// Shorthand reference derived from the ULID tail

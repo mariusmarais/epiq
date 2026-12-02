@@ -513,6 +513,34 @@ export const boardHandlers: EventHandlers<AppEventMap> = {
 		});
 	},
 
+	'add.issue.link': event => {
+		const {id, ...link} = event.payload;
+		const result = nodeRepo.addLink(id, link);
+
+		if (isFail(result)) {
+			return materializeSkip(result.message ?? 'Unable to link issue', event);
+		}
+
+		return succeeded('Issue linked', {
+			action: event.action,
+			result: result.value,
+		});
+	},
+
+	'remove.issue.link': event => {
+		const {id, ...link} = event.payload;
+		const result = nodeRepo.removeLink(id, link);
+
+		if (isFail(result)) {
+			return materializeSkip(result.message ?? 'Unable to unlink issue', event);
+		}
+
+		return succeeded('Issue unlinked', {
+			action: event.action,
+			result: result.value,
+		});
+	},
+
 	'add.issue.assignee': event => {
 		const {id, assignee} = event.payload;
 		const result = nodeRepo.assign(id, assignee);

@@ -40,6 +40,7 @@ export {
 } from './api/goals.js';
 export {getGoalCommits, getGoalStats, goalStats} from './api/goal-code.js';
 export {setSwimlaneRule} from './api/lane-rules.js';
+export {addIssueLink, removeIssueLink} from './api/links.js';
 export {
 	addIssueTag,
 	tombstoneTag,

@@ -9,6 +9,7 @@ import {getSafeState, getState} from '../state/state.js';
 import {getStringColor} from '../utils/color.js';
 import {LogEvolutionForEvent} from '../virtual-nodes/virtual-nodes.js';
 import {timeAgo} from '../utils/date.utils.js';
+import {linkEventText} from '../utils/issue-links.js';
 import {AppEvent, EventAction} from './board-events.model.js';
 
 const padVisibleEnd = (value: string, width: number): string =>
@@ -34,6 +35,8 @@ export const formatLogAction = (action: string): string => {
 		'add.swimlane.rule': 'Added lane rule',
 		'remove.swimlane.rule': 'Removed lane rule',
 		'remove.issue.goal': 'Removed from goal',
+		'add.issue.link': 'Linked',
+		'remove.issue.link': 'Unlinked',
 		'lock.node': 'Locked node',
 		'move.node': 'Moved issue',
 		'add.issue.comment': 'Commented',
@@ -150,6 +153,10 @@ const formatEventDetails = (event: AppEvent): string => {
 		case 'remove.swimlane.rule':
 			return `"${event.payload.rule}"`;
 
+		case 'add.issue.link':
+		case 'remove.issue.link':
+			return linkEventText(event.payload);
+
 		case 'edit.goal.description':
 		case 'tombstone.goal':
 			return `"${loggedGoalName(event.payload.id)}"`;
@@ -250,6 +257,10 @@ const formatEventDetailsPlain = (event: AppEvent): string => {
 		case 'add.swimlane.rule':
 		case 'remove.swimlane.rule':
 			return `"${event.payload.rule}"`;
+
+		case 'add.issue.link':
+		case 'remove.issue.link':
+			return linkEventText(event.payload);
 
 		case 'edit.goal.description':
 		case 'tombstone.goal':

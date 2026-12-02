@@ -39,6 +39,8 @@ export type ApiIssue = {
 	assignees: ApiAssignee[];
 	/** Absent when it belongs to none, or its goal is gone. */
 	goal?: ApiGoalRef;
+	/** Its links from both ends, deleted issues left out; absent when none. */
+	links?: ApiIssueLink[];
 	parentNodeId: string;
 	isClosed: boolean;
 	/**
@@ -46,6 +48,21 @@ export type ApiIssue = {
 	 * moving takes it off a board, so past views ask "ever", not "now".
 	 */
 	boardIds: string[];
+};
+
+/**
+ * One end's view of a link. No kind is See also. `out` when this issue made
+ * the link, `in` when the other did.
+ */
+export type ApiIssueLink = {
+	id: string;
+	ref: string;
+	title: string;
+	kind?: string;
+	direction: 'out' | 'in';
+	boardId?: string;
+	board?: string;
+	done: boolean;
 };
 
 /** The goal a ticket belongs to, as it reads now. */

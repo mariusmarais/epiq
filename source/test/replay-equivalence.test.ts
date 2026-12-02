@@ -131,6 +131,17 @@ const buildEvents = (issueCount: number): AppEvent[] => {
 			);
 		if (i % 6 === 0)
 			log.push(event('move.node', {id, parent: IDS.doing, rank: rank()}));
+		// Links back to earlier issues: one kept, one with a kind, one removed.
+		if (i % 4 === 1)
+			log.push(event('add.issue.link', {id, target: issueId(i - 1)}));
+		if (i % 5 === 2) {
+			const target = issueId(i - 2);
+			log.push(
+				event('add.issue.link', {id, target, kind: 'duplicates'}),
+				event('add.issue.link', {id: target, target: id}),
+				event('remove.issue.link', {id: target, target: id}),
+			);
+		}
 		// Closing relocates the node, so it carries a position like a move does.
 		if (i % 7 === 0)
 			log.push(
