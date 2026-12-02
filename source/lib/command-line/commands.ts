@@ -193,7 +193,7 @@ export const commands: CommandLineActionEntry[] = [
 	},
 	{
 		intent: CmdIntent.LinkTicket,
-		description: 'Link the selected issue to another, by ref',
+		description: 'Link the selected issue to another, by ref or title',
 		mode: Mode.COMMAND_LINE,
 		action: linkTicketCommand,
 		onSuccess: () => patchState({mode: Mode.DEFAULT}),

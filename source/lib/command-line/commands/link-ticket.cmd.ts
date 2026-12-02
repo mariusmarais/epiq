@@ -4,10 +4,9 @@ import {
 	resolveActorId,
 } from '../../board/board-log.js';
 import {actorOf} from '../../event/event.model.js';
-import {isTicketNode, Ticket} from '../../model/context.model.js';
+import {Ticket} from '../../model/context.model.js';
 import {failed, isFail, Result, succeeded} from '../../model/result-types.js';
 import {getCmdState} from '../../state/cmd.state.js';
-import {getState, nodeIdsWithRef} from '../../state/state.js';
 import {getPersistRoot} from '../../storage/paths.js';
 import {
 	LinkChange,
@@ -17,22 +16,13 @@ import {
 import {
 	linkArgs,
 	linkChoiceWords,
+	linkKindWords,
+	linksMatching,
+	linkTarget,
 	linkViewWord,
-	scopedLinks,
 	scopedTicket,
+	unlinkKindWords,
 } from '../link-picker.js';
-import {nodeRef, normalizeRef} from '../../utils/node-ref.js';
-
-const issueByRef = (ref: string): Ticket | undefined => {
-	const wanted = normalizeRef(ref);
-	const {nodes} = getState();
-	return nodeIdsWithRef(wanted)
-		.map(id => nodes[id])
-		.find(
-			(node): node is Ticket =>
-				node !== undefined && isTicketNode(node) && !node.isDeleted,
-		);
-};
 
 const write = async (changes: LinkChange[]) => {
 	const userRes = resolveActorId();
@@ -52,14 +42,14 @@ const inScope = (): Result<Ticket> => {
 	return ticket ? succeeded('Found issue', ticket) : failed('Select an issue');
 };
 
-/** `:link REF [kind]` links the issue in scope to another; no kind is See also. */
+/** `:link REF|TITLE [kind]` links the issue in scope to another; no kind is See also. */
 export const linkTicketCommand = async () => {
 	const ticket = inScope();
 	if (isFail(ticket)) return ticket;
 
-	const {ref, word} = linkArgs(getCmdState().commandMeta);
-	const other = issueByRef(ref);
-	if (!other) return failed(`No issue ${ref}`);
+	const {query, word} = linkArgs(getCmdState().commandMeta, linkKindWords());
+	const other = linkTarget(query);
+	if (!other) return failed(`No one issue matches "${query}"`);
 
 	const choice = word
 		? linkChoiceWords().find(offered => offered.word === word)
@@ -81,19 +71,16 @@ export const linkTicketCommand = async () => {
 	return write(changes.value);
 };
 
-/** `:unlink REF [kind]` removes the links between the issue in scope and another. */
+/** `:unlink REF|TITLE [kind]` removes the links between the issue in scope and another. */
 export const unlinkTicketCommand = async () => {
 	const ticket = inScope();
 	if (isFail(ticket)) return ticket;
 
-	const {ref, word} = linkArgs(getCmdState().commandMeta);
-	const wanted = normalizeRef(ref);
-	const views = scopedLinks().filter(
-		view =>
-			nodeRef(view.other.id) === wanted &&
-			(!word || linkViewWord(view) === word),
+	const {query, word} = linkArgs(getCmdState().commandMeta, unlinkKindWords());
+	const views = linksMatching(query).filter(
+		view => !word || linkViewWord(view) === word,
 	);
-	if (views.length === 0) return failed(`Not linked to ${ref}`);
+	if (views.length === 0) return failed(`Not linked to "${query}"`);
 
 	const changes: LinkChange[] = [];
 	for (const view of views) {

@@ -72,10 +72,14 @@ import {
 	linkArgs,
 	linkableIssues,
 	linkChoiceWords,
+	linkKindWords,
+	linksMatching,
+	linkTarget,
 	linkViewWord,
 	scopedLinks,
+	unlinkKindWords,
 } from './link-picker.js';
-import {nodeRef, normalizeRef} from '../utils/node-ref.js';
+import {nodeRef} from '../utils/node-ref.js';
 import {sanitizeInlineText} from '../utils/string.utils.js';
 
 const EDITABLE_NODES: AnyContext[] = ['BOARD', 'TICKET', 'SWIMLANE'];
@@ -744,45 +748,35 @@ const issueChip = (ticket: Ticket): string =>
 	hintDefault(` ${nodeRef(ticket.id)} `) +
 	chalk.dim(sanitizeInlineText(ticket.title).slice(0, 30));
 
-// `:link REF [kind]`: the issues the typed ref or title matches, then the kinds.
+// `:link REF|TITLE [kind]`: the issues the typed ref or title matches, then the kinds.
 const validateLink: Validator = args => {
-	const {ref, word} = linkArgs(args);
-	const choices = linkChoiceWords();
-	const exact = linkableIssues(ref).find(
-		ticket => nodeRef(ticket.id) === normalizeRef(ref),
-	);
+	const words = linkKindWords();
+	const {query, word} = linkArgs(args, words);
+	const target = linkTarget(query);
 
-	if (!exact) {
-		const matches = linkableIssues(ref, 5);
+	if (!target) {
+		const matches = linkableIssues(query, 5);
 		return invalid({
 			message: matches.length
 				? hintDefault('issue:') + matches.map(issueChip).join(' ·')
-				: hintAlert(ref ? `No issue matches "${ref}"` : 'No issue to link'),
+				: hintAlert(query ? `No issue matches "${query}"` : 'No issue to link'),
 			completionWordList: matches.map(ticket => nodeRef(ticket.id)),
 		});
 	}
 
-	const words = choices.map(choice => choice.word);
-	if (word && !words.includes(word)) {
-		return invalid({
-			message: hintAlert(`No link kind "${word}"`),
-			completionWordList: words,
-		});
-	}
-
+	const choices = linkChoiceWords();
 	const label = (choices.find(choice => choice.word === word) ?? choices.at(-1))
 		?.label;
-	return valid(`${CONFIRM_MSG}: ${label} ${nodeRef(exact.id)}`, words);
+	return valid(`${CONFIRM_MSG}: ${label}` + issueChip(target), words);
 };
 
-// `:unlink REF [kind]`: the issue's links, then which kind when there are several.
+// `:unlink REF|TITLE [kind]`: the issue's links, then which kind when there are several.
 const validateUnlink: Validator = args => {
-	const {ref, word} = linkArgs(args);
+	const {query, word} = linkArgs(args, unlinkKindWords());
 	const links = scopedLinks();
-	const wanted = normalizeRef(ref);
-	const toRef = links.filter(view => nodeRef(view.other.id) === wanted);
+	const matched = linksMatching(query);
 
-	if (toRef.length === 0) {
+	if (matched.length === 0) {
 		const refs = [...new Set(links.map(view => nodeRef(view.other.id)))];
 		return invalid({
 			message: refs.length
@@ -793,10 +787,12 @@ const validateUnlink: Validator = args => {
 		});
 	}
 
-	const words = [...new Set(toRef.map(linkViewWord))];
+	const words = [...new Set(matched.map(linkViewWord))];
 	if (word && !words.includes(word)) {
 		return invalid({
-			message: hintAlert(`Not linked to ${wanted} as "${word}"`),
+			message: hintAlert(
+				`Not linked to ${nodeRef(matched[0]!.other.id)} as "${word}"`,
+			),
 			completionWordList: words,
 		});
 	}
