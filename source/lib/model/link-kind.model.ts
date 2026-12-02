@@ -18,6 +18,9 @@ export type LinkKind = {
 
 export const BLOCKED_BY = 'blocked-by';
 
+/** What marks an issue blocked, on a card or a row. */
+export const BLOCKED_MARK = '⊘';
+
 export const LINK_KINDS: Readonly<Record<string, LinkKind>> = {
 	[BLOCKED_BY]: {
 		forward: 'Blocked by',

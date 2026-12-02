@@ -571,7 +571,7 @@ export const createMcpServer = () => {
 		'epiq_issue_link_add',
 		{
 			description:
-				'Link an Epiq issue to another, on any board: no kind is See also, shown on both issues. Adding a link that exists changes nothing.',
+				'Link an Epiq issue to another, on any board: no kind is See also, shown on both issues; `blocked-by` marks the issue blocked while the target is unfinished, and is refused if it would close a cycle. Adding a link that exists changes nothing.',
 			inputSchema: z.object({
 				issueId: z.string().min(1),
 				...linkInput.shape,
