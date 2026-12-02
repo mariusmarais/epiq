@@ -45,6 +45,8 @@ export type ApiIssue = {
 	childOf?: string;
 	/** How many of its live children are done; absent when it has none. */
 	progress?: {done: number; total: number};
+	/** Set while any blocker it is linked to is not done. */
+	blocked?: true;
 	parentNodeId: string;
 	isClosed: boolean;
 	/**
@@ -116,6 +118,7 @@ export type ApiIssueBrief = {
 	goal?: ApiGoalRef;
 	/** The ref of the issue it is a child of. */
 	childOf?: string;
+	blocked?: true;
 };
 
 export type ApiSwimlane = {

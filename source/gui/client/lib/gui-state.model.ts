@@ -56,6 +56,8 @@ export type GuiIssue = {
 	childOf?: string;
 	/** How many of its live children are done; absent when it has none. */
 	progress?: {done: number; total: number};
+	/** Set while any blocker it is linked to is not done. */
+	blocked?: true;
 	/** Every board it has lived on, this one included. */
 	boardIds: string[];
 };

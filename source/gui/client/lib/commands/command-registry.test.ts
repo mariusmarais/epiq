@@ -445,12 +445,14 @@ describe('the GUI command registry', () => {
 
 			const kinds = link.nextArguments?.(linking, offered![0]!);
 			expect(kinds?.map(kind => kind.title)).toEqual([
+				'Blocked by',
+				'Blocks',
 				'Parent',
 				'Child',
 				'See also',
 			]);
 
-			link.run(linking, offered![0]!, kinds![2]!);
+			link.run(linking, offered![0]!, kinds!.at(-1)!);
 			expect(linking.handlers.addIssueLink).toHaveBeenCalledWith(
 				'issue-1',
 				'i2',
@@ -462,7 +464,7 @@ describe('the GUI command registry', () => {
 			const linking = context({tickets});
 			const link = find('link');
 			const [related] = link.getArguments!(linking);
-			const [parent, child] = link.nextArguments!(linking, related!);
+			const [, , parent, child] = link.nextArguments!(linking, related!);
 
 			link.run(linking, related!, parent!);
 			expect(linking.handlers.addIssueLink).toHaveBeenLastCalledWith(
@@ -489,6 +491,29 @@ describe('the GUI command registry', () => {
 					context({issue: issue({isClosed: true})}),
 				),
 			).toBe('This ticket is closed');
+		});
+
+		it('links Blocks as the picked ticket blocked by this one', () => {
+			const linking = context({tickets});
+			const link = find('link');
+			const [picked] = link.getArguments!(linking);
+			const kinds = link.nextArguments!(linking, picked!);
+
+			link.run(linking, picked!, kinds[0]!);
+			link.run(linking, picked!, kinds[1]!);
+
+			expect(linking.handlers.addIssueLink).toHaveBeenNthCalledWith(
+				1,
+				'issue-1',
+				'i2',
+				'blocked-by',
+			);
+			expect(linking.handlers.addIssueLink).toHaveBeenNthCalledWith(
+				2,
+				'i2',
+				'issue-1',
+				'blocked-by',
+			);
 		});
 
 		it("offers the ticket's links to remove, from whichever end made each", () => {

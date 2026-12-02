@@ -39,7 +39,13 @@ test('a See also link is made from the palette, shows on both tickets, and is re
 	await page.keyboard.type(firstRef);
 	await expect(rows(page).first()).toContainText(first);
 	await page.keyboard.press('Enter');
-	await expect(rows(page)).toHaveText(['Parent', 'Child', 'See also']);
+	await expect(rows(page)).toHaveText([
+		'Blocked by',
+		'Blocks',
+		'Parent',
+		'Child',
+		'See also',
+	]);
 	await page.keyboard.type('See also');
 	await expect(rows(page)).toHaveText(['See also']);
 	await page.keyboard.press('Enter');

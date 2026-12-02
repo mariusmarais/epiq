@@ -14,6 +14,7 @@ import {
 import {
 	childOfIssue,
 	issueBoardId,
+	isIssueBlocked,
 	linkProgress,
 	issueLinks,
 	LinkChange,
@@ -50,16 +51,26 @@ export const childOfField = (ticket: Ticket) => {
 	return childOf ? {childOf: nodeRef(childOf.id)} : {};
 };
 
-/** Where a ticket stands in a breakdown: its Parent, its Children's progress. */
-export const breakdownFields = (ticket: Ticket) => {
+/** Whether a ticket waits on a blocker, for every projection of it: absent when not. */
+export const blockedFields = (ticket: Ticket): {blocked?: true} =>
+	isIssueBlocked(ticket) ? {blocked: true} : {};
+
+/** What a list row carries about its links: its Parent, whether it is blocked. */
+export const briefLinkFields = (ticket: Ticket) => ({
+	...childOfField(ticket),
+	...blockedFields(ticket),
+});
+
+/** What a ticket carries about its links beyond the links: its Children's progress too. */
+export const linkSummaryFields = (ticket: Ticket) => {
 	const progress = linkProgress(ticket);
-	return {...childOfField(ticket), ...(progress && {progress})};
+	return {...briefLinkFields(ticket), ...(progress && {progress})};
 };
 
-/** What a ticket carries about its links, for every projection of it. */
+/** What a ticket carries about its links, for every full projection of it. */
 export const linkFields = (ticket: Ticket) => {
 	const links = apiIssueLinks(ticket);
-	return {...(links.length > 0 && {links}), ...breakdownFields(ticket)};
+	return {...(links.length > 0 && {links}), ...linkSummaryFields(ticket)};
 };
 
 type IssueLinkInput = ToolInput & {

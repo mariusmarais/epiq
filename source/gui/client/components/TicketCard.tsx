@@ -30,6 +30,7 @@ import {CopyRef} from './CopyRef';
 import {IconButton, ICON_SIZE} from './IconButton';
 import {IconClock} from './IconClock';
 import {IconComment} from './IconComment';
+import {BLOCKED_BY, BLOCKED_MARK} from '../../../lib/model/link-kind.model.js';
 
 /** How long this ticket has sat in its lane, and how that reads beside its peers. */
 export type CardDwell = {ms: number; level: DwellLevel};
@@ -268,6 +269,27 @@ const AssigneeName = ({
 	);
 };
 
+// Its unfinished blockers, named on hover. Nothing while none hold it.
+const BlockedMark = ({ticket}: {ticket: GuiIssue}) => {
+	if (!ticket.blocked) return null;
+	const blockers = (ticket.links ?? [])
+		.filter(
+			link =>
+				link.kind === BLOCKED_BY && link.direction === 'out' && !link.done,
+		)
+		.map(link => link.ref);
+
+	return (
+		<span
+			data-testid="ticket-blocked"
+			title={`Blocked by ${blockers.join(', ')}`}
+			style={{color: GUI_THEME.red, fontWeight: 600, lineHeight: 1}}
+		>
+			{BLOCKED_MARK}
+		</span>
+	);
+};
+
 // Title across the width; below, ref and diff left, tags and status right.
 const DenseBody = ({
 	ticket,
@@ -392,6 +414,8 @@ const DenseBody = ({
 							+{ticket.tags.length - DENSE_MAX_TAGS}
 						</span>
 					)}
+
+					<BlockedMark ticket={ticket} />
 
 					{activity === 'stalled' && (
 						<span
@@ -676,6 +700,8 @@ export const TicketCard = ({
 									height: TITLE_LINE_HEIGHT,
 								}}
 							>
+								<BlockedMark ticket={ticket} />
+
 								{dwell && dwell.level !== 'none' && (
 									<span
 										data-testid="ticket-dwell"

@@ -11,7 +11,8 @@ import {hasAuthoredEvents} from '../utils/contributor.utils.js';
 import {nodeRef, NODE_REF_LENGTH} from '../utils/node-ref.js';
 import {getTicketAssignees, getTicketTags} from '../utils/ticket.utils.js';
 import {goalMark} from '../utils/goal.utils.js';
-import {breakdownMark} from '../utils/issue-links.js';
+import {breakdownMark, isIssueBlocked} from '../utils/issue-links.js';
+import {BLOCKED_MARK} from '../model/link-kind.model.js';
 import {AssigneeUI} from './Assignee.js';
 import {TagUI} from './Tag.js';
 import {useFlashColor} from './useFlashColor.js';
@@ -68,8 +69,9 @@ export const TicketListItemUI: React.FC<{
 	const flashColor = useFlashColor(isFlashing);
 	// own border (2) + padding (2)
 	const contentWidth = width - 4;
-	// the ref sits on the title row, so the first line stops short of it
-	const titleWidth = contentWidth - NODE_REF_LENGTH - 1;
+	const blocked = isIssueBlocked(ticket);
+	// the ref, and any blocked mark, sit on the title row
+	const titleWidth = contentWidth - NODE_REF_LENGTH - 1 - (blocked ? 2 : 0);
 
 	const [titleLine, titleOverflow] = splitAtWordBoundary(
 		sanitizeInlineText(ticket.title),
@@ -141,9 +143,12 @@ export const TicketListItemUI: React.FC<{
 			<Box paddingLeft={1} paddingRight={1} flexDirection="column">
 				<Box justifyContent="space-between">
 					<Text color={theme.primary}>{titleLine}</Text>
-					<Text color={theme.secondary2} dimColor>
-						{nodeRef(ticket.id)}
-					</Text>
+					<Box>
+						{blocked && <Text color={theme.red}>{BLOCKED_MARK} </Text>}
+						<Text color={theme.secondary2} dimColor>
+							{nodeRef(ticket.id)}
+						</Text>
+					</Box>
 				</Box>
 				{titleOverflow && <Text color={theme.primary}>{titleOverflow}</Text>}
 				{descriptionLine && (

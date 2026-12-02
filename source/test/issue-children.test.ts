@@ -172,9 +172,9 @@ describe('a breakdown', () => {
 
 		expect(loop).toMatchObject({
 			status: 'fail',
-			message: `${nodeRef(root)} → ${nodeRef(
+			message: `Parent ${nodeRef(
 				leaf,
-			)} (Parent) would close a loop of child-of links`,
+			)} would close a cycle: it already leads back to ${nodeRef(root)}`,
 		});
 		expect(await parentsOf(repoRoot, root)).toEqual([]);
 		expect(await childOf(root, root)).toMatchObject({

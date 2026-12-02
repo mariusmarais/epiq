@@ -12,8 +12,9 @@ export type LinkKind = {
 	/** What a picker offers for the linked-to end, when not `inverse`. */
 	inverseChoice?: string;
 	/**
-	 * Whether a link may close a loop of its kind: `refuse-live` refuses it
-	 * when written, `strict` also skips it on replay. Absent is allowed.
+	 * Whether its links may run in a circle. `refuse-live`: one that would is
+	 * refused when written, and kept on replay; `strict`: refused, and skipped
+	 * on replay. Absent is allowed.
 	 */
 	cycles?: 'allowed' | 'refuse-live' | 'strict';
 	/** An issue holds one link of the kind: a later one replaces it. */
@@ -22,14 +23,25 @@ export type LinkKind = {
 	progress?: boolean;
 };
 
+export const BLOCKED_BY = 'blocked-by';
+
 export const CHILD_OF = 'child-of';
 
+/** What marks an issue blocked, on a card or a row. */
+export const BLOCKED_MARK = '⊘';
+
 export const LINK_KINDS: Readonly<Record<string, LinkKind>> = {
+	[BLOCKED_BY]: {
+		forward: 'Blocked by',
+		inverse: 'Blocks',
+		order: 10,
+		cycles: 'refuse-live',
+	},
 	[CHILD_OF]: {
 		forward: 'Parent',
 		inverse: 'Children',
 		inverseChoice: 'Child',
-		order: 1,
+		order: 20,
 		cycles: 'strict',
 		exclusive: true,
 		progress: true,

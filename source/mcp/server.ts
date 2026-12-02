@@ -571,7 +571,7 @@ export const createMcpServer = () => {
 		'epiq_issue_link_add',
 		{
 			description:
-				'Link an Epiq issue to another, on any board: no kind is See also, shown on both issues. kind "child-of" makes the issue a child of the target, replacing any earlier parent; one that would make an issue its own ancestor is refused. Adding a link that exists changes nothing.',
+				'Link an Epiq issue to another, on any board: no kind is See also, shown on both issues; `blocked-by` marks the issue blocked while the target is unfinished, and is refused if it would close a cycle; `child-of` makes the issue a child of the target, replacing any earlier parent, and is refused if it would make an issue its own ancestor. Adding a link that exists changes nothing.',
 			inputSchema: z.object({
 				issueId: z.string().min(1),
 				...linkInput.shape,
